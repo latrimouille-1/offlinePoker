@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Poker en famille</string>
+    <string name="notification_channel">Partie en cours</string>
+    <string name="notification_text">La table est ouverte. Touchez pour revenir au jeu.</string>
+    <string name="notification_stop">Fermer la table</string>
+    <string name="start_failed">Impossible d’ouvrir la table. Fermez l’application et réessayez.</string>
+    <string name="quit_title">Fermer la table ?</string>
+    <string name="quit_message">La partie s’arrêtera pour tous les joueurs.</string>
+    <string name="quit_confirm">Fermer</string>
+    <string name="quit_cancel">Continuer à jouer</string>
+</resources>

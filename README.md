@@ -1,0 +1,47 @@
+# Offline Poker
+
+Texas Hold'em for 2 to 8 players around the same table, each on their own phone, **without any Internet connection**.
+
+One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. The interface is in French.
+
+## Playing
+
+1. On the host phone, turn on the **Wi-Fi hotspot** (*Partage de connexion*), then open **Poker en famille** and sit down.
+2. On every other phone, join that hotspot, then scan the QR code shown by the host.
+3. The host taps *Commencer la partie*.
+
+### If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| "No Internet" warning on a phone | Choose to stay connected to the Wi-Fi network |
+| The page does not open | Turn off mobile data on that phone, or tap *Essayer une autre adresse* on the host |
+| The hotspot refuses to start without a mobile signal | Use another phone's hotspot or any Wi-Fi router. The host phone only has to be on the same network |
+| A phone locks itself | Unlock it: the game resumes. Setting a longer auto-lock delay helps |
+| A player lost their seat | Join again with the same name after a few seconds |
+| A player is away | The host can skip their turn or remove them from the menu |
+
+The game lives in the host phone's memory: closing the table ends it. Chips are play money.
+
+## Building
+
+Requires JDK 17 or later and the Android SDK (platform 35).
+
+```sh
+./gradlew :app:assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :core:test           # Rules and table tests
+./gradlew :core:run            # Runs the server on a computer, for development
+```
+
+The debug APK is signed with the key of the computer that built it. Android refuses to update an app with one signed by another key: uninstall the old one first.
+
+## Code layout
+
+- `core/…/engine`: the rules of poker, with no dependency on Android or the network
+- `core/…/server`: the table (`GameRoom`) and the HTTP server (`GameServer`). Phones follow the game by long polling, and only ever receive the cards they are allowed to see
+- `core/src/main/resources/web`: the interface, in plain JavaScript. All its texts are in `strings.fr.js`
+- `app`: the Android app, which keeps the server running and shows the host's page
+
+Traffic is not encrypted, which is fine among family but not for real stakes.
+
+Third-party code: [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) (BSD), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and [NoSleep.js](https://github.com/richtr/NoSleep.js) (MIT).

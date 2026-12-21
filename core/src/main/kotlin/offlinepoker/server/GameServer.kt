@@ -1,0 +1,132 @@
+package offlinepoker.server
+
+import fi.iki.elonen.NanoHTTPD
+import offlinepoker.engine.ActionType
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.security.SecureRandom
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+
+/** Serves the web page and the game API to every phone on the local network. */
+class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD(port) {
+    private val room = GameRoom(hostKey)
+    private var ticker: ScheduledExecutorService? = null
+
+    /** The page for the host's own phone, which unlocks the host controls. */
+    val hostUrl get() = "http://127.0.0.1:$listeningPort/#host=$hostKey"
+
+    private fun startServing() {
+        start(SOCKET_READ_TIMEOUT_MS, true)
+        ticker = Executors.newSingleThreadScheduledExecutor().also {
+            it.scheduleWithFixedDelay(room::tick, 250, 250, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    override fun stop() {
+        ticker?.shutdownNow()
+        super.stop()
+    }
+
+    override fun serve(session: IHTTPSession): Response = try {
+        when {
+            session.uri.startsWith("/api/") -> serveApi(session)
+            session.method == Method.GET -> serveFile(session.uri)
+            else -> json(Response.Status.METHOD_NOT_ALLOWED, mapOf("error" to "NOT_FOUND"))
+        }
+    } catch (e: GameException) {
+        json(Response.Status.CONFLICT, mapOf("error" to e.code))
+    }
+
+    private fun serveApi(session: IHTTPSession): Response {
+        val token = session.headers["x-token"]
+        val host = session.headers["x-host"]
+        fun param(name: String) = session.parameters[name]?.firstOrNull()
+        fun number(name: String) = param(name)?.toLongOrNull() ?: 0
+        fun int(name: String) = number(name).coerceIn(0, Int.MAX_VALUE.toLong() / 8).toInt()
+
+        if (session.method == Method.GET) {
+            return when (session.uri) {
+                "/api/state" -> ok(room.awaitState(token, host, number("since"), LONG_POLL_MS))
+                "/api/addresses" -> {
+                    requireHost(host)
+                    ok(mapOf("urls" to LocalAddresses.list().map { "http://$it:$listeningPort/" }))
+                }
+                else -> notFound()
+            }
+        }
+        if (session.uri.startsWith("/api/host/")) requireHost(host)
+        var result: Map<String, Any?> = emptyMap()
+        when (session.uri) {
+            "/api/join" -> result = mapOf("token" to room.join(param("name").orEmpty()))
+            "/api/rebuy" -> room.rebuy(token)
+            "/api/next" -> room.nextHand(token)
+            "/api/action" -> {
+                val type = ActionType.entries.firstOrNull { it.name == param("type") } ?: return notFound()
+                room.act(token, type, int("raiseTo"), number("turn"))
+            }
+            "/api/host/start" -> room.startGame(
+                Settings(
+                    startingStack = int("startingStack"),
+                    smallBlind = int("smallBlind"),
+                    doubleBlindsEvery = int("doubleBlindsEvery"),
+                    rebuysAllowed = param("rebuysAllowed") == "true",
+                )
+            )
+            "/api/host/lobby" -> room.backToLobby()
+            "/api/host/skip" -> room.skipTurn(number("turn"))
+            "/api/host/kick" -> room.kick(param("id").orEmpty())
+            else -> return notFound()
+        }
+        return ok(result)
+    }
+
+    private fun requireHost(key: String?) {
+        if (!room.isHost(key)) throw GameException("HOST_ONLY")
+    }
+
+    private fun serveFile(uri: String): Response {
+        val path = if (uri == "/") "/index.html" else uri
+        val mimeType = MIME_TYPES[path.substringAfterLast('.')]
+        val bytes = if (mimeType == null || ".." in path) null
+        else GameServer::class.java.getResourceAsStream("/web$path")?.use { it.readBytes() }
+        if (bytes == null) return notFound()
+        return newFixedLengthResponse(Response.Status.OK, mimeType, ByteArrayInputStream(bytes), bytes.size.toLong())
+            .apply { addHeader("Cache-Control", "no-cache") }
+    }
+
+    private fun ok(body: Map<String, Any?>) = json(Response.Status.OK, body)
+
+    private fun notFound() = json(Response.Status.NOT_FOUND, mapOf("error" to "NOT_FOUND"))
+
+    private fun json(status: Response.Status, body: Map<String, Any?>): Response =
+        newFixedLengthResponse(status, "application/json; charset=utf-8", Json.write(body))
+            .apply { addHeader("Cache-Control", "no-store") }
+
+    companion object {
+        const val DEFAULT_PORT = 8080
+        private const val LONG_POLL_MS = 10_000L
+        private const val SOCKET_READ_TIMEOUT_MS = 30_000
+        private val MIME_TYPES = mapOf(
+            "html" to "text/html; charset=utf-8",
+            "css" to "text/css; charset=utf-8",
+            "js" to "text/javascript; charset=utf-8",
+            "svg" to "image/svg+xml",
+        )
+
+        /** Starts on [preferredPort], or on one of the following ports if it is already in use. */
+        fun launch(preferredPort: Int = DEFAULT_PORT): GameServer {
+            val hostKey = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+            var failure: IOException? = null
+            for (port in preferredPort..preferredPort + 9) {
+                try {
+                    return GameServer(port, hostKey).apply { startServing() }
+                } catch (e: IOException) {
+                    failure = e
+                }
+            }
+            throw failure!!
+        }
+    }
+}
