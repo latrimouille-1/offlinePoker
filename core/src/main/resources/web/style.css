@@ -62,6 +62,7 @@ input, select {
 .away { color: var(--muted); }
 .qr { background: #fff; padding: 12px; border-radius: 12px; justify-self: center; width: min(240px, 70vw); }
 .qr svg { display: block; width: 100%; height: auto; }
+.problem { padding: 10px 12px; border-radius: 10px; background: var(--card); color: var(--ink); font-weight: 600; }
 .address { text-align: center; font-weight: 600; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
 
 #game-screen {

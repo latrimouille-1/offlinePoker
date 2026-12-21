@@ -19,13 +19,16 @@ class GameService : Service() {
     inner class LocalBinder : Binder() {
         /** The host's page, or null if the server could not start. */
         val hostUrl: String? get() = server?.hostUrl
+        val hotspot get() = this@GameService.hotspot
     }
 
     private var server: GameServer? = null
+    private lateinit var hotspot: LocalHotspot
     private lateinit var wakeLock: PowerManager.WakeLock
 
     override fun onCreate() {
         super.onCreate()
+        hotspot = LocalHotspot(this)
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "offlinepoker:server")
         wakeLock.acquire()
@@ -50,6 +53,7 @@ class GameService : Service() {
     }
 
     override fun onDestroy() {
+        hotspot.stop()
         server?.stop()
         wakeLock.release()
         super.onDestroy()

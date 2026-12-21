@@ -6,8 +6,8 @@ One Android phone hosts the game. The other phones, iPhone or Android, install n
 
 ## Playing
 
-1. On the host phone, turn on the **Wi-Fi hotspot** (*Partage de connexion*), then open **Poker en famille** and sit down.
-2. On every other phone, join that hotspot, then scan the QR code shown by the host.
+1. On the host phone, open **Poker en famille**, sit down and tap *Créer le Wi-Fi de la table*. This hotspot needs no Internet connection and no SIM card (Android 8 or later). The phone's own hotspot, or any shared Wi-Fi network, works too.
+2. On every other phone, scan the first QR code to join the Wi-Fi network, then the second one to open the game.
 3. The host taps *Commencer la partie*.
 
 ### If something goes wrong
@@ -16,7 +16,7 @@ One Android phone hosts the game. The other phones, iPhone or Android, install n
 |---|---|
 | "No Internet" warning on a phone | Choose to stay connected to the Wi-Fi network |
 | The page does not open | Turn off mobile data on that phone, or tap *Essayer une autre adresse* on the host |
-| The hotspot refuses to start without a mobile signal | Use another phone's hotspot or any Wi-Fi router. The host phone only has to be on the same network |
+| The table's Wi-Fi cannot be created | Turn off the phone's own hotspot and airplane mode, turn on Wi-Fi, and before Android 13 turn on location, which Android requires. Otherwise use any Wi-Fi router |
 | A phone locks itself | Unlock it: the game resumes. Setting a longer auto-lock delay helps |
 | A player lost their seat | Join again with the same name after a few seconds |
 | A player is away | The host can skip their turn or remove them from the menu |

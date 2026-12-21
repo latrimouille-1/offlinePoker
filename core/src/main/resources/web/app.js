@@ -13,6 +13,8 @@ let raiseOpenForTurn = null;
 let notifiedTurn = null;
 let inviteUrls = [];
 let inviteIndex = 0;
+let inviteSignature = null;
+let hotspot = null;
 
 /** Creates an element. Children are nodes or strings, which are never parsed as HTML. */
 function el(tag, props = {}, ...children) {
@@ -341,26 +343,60 @@ async function refreshInvite() {
   if (!hostKey || document.hidden || ($('lobby-screen').hidden && $('menu').hidden)) return;
   try {
     const { urls } = await (await fetch('/api/addresses', { headers: headers() })).json();
-    if (inviteUrls.join() === urls.join() && $('lobby-invite').hasChildNodes()) return;
+    // Only the Android app can create a hotspot: there is none when the server runs on a computer.
+    const nextHotspot = window.AndroidHost ? JSON.parse(window.AndroidHost.hotspot()) : null;
+    const signature = JSON.stringify([urls, nextHotspot]);
+    if (signature === inviteSignature) return;
+    inviteSignature = signature;
     inviteUrls = urls;
     inviteIndex = 0;
+    hotspot = nextHotspot;
     renderInvite();
   } catch { /* Retried on the next tick. */ }
+}
+
+function qrNode(text) {
+  const code = qrcode(0, 'M');
+  code.addData(text);
+  code.make();
+  return el('div', { className: 'qr', innerHTML: code.createSvgTag({ scalable: true, margin: 0 }) });
+}
+
+/** The format that phone cameras recognise as an invitation to join a Wi-Fi network. */
+function wifiCode({ name, password }) {
+  const escape = (text) => text.replace(/[\\;,:"]/g, '\\$&');
+  return `WIFI:T:${password ? 'WPA' : 'nopass'};S:${escape(name)};P:${escape(password || '')};;`;
+}
+
+function hotspotNodes() {
+  if (!hotspot || hotspot.status === 'UNSUPPORTED') return [el('p', {}, T.inviteSystemHotspot)];
+  if (hotspot.status === 'STARTING') return [el('p', {}, T.hotspotStarting)];
+  if (hotspot.status === 'ON') {
+    return hotspot.name
+      ? [
+        el('p', {}, T.inviteWifi),
+        qrNode(wifiCode(hotspot)),
+        el('p', { className: 'address' }, T.wifiCredentials(hotspot.name, hotspot.password)),
+      ]
+      : [el('p', {}, T.hotspotNameless)];
+  }
+  const button = (textContent, onclick, className = '') => el('button', { textContent, onclick, className });
+  return [
+    hotspot.error && el('p', { className: 'problem' }, T.hotspotErrors[hotspot.error]),
+    el('p', {}, T.hotspotIntro),
+    button(T.createHotspot, () => window.AndroidHost.startHotspot(), 'primary'),
+    hotspot.error === 'LOCATION_OFF' && button(T.locationSettings, () => window.AndroidHost.openLocationSettings()),
+    button(T.hotspotSettings, () => window.AndroidHost.openNetworkSettings(), 'small'),
+  ].filter(Boolean);
 }
 
 function renderInvite() {
   for (const container of [$('lobby-invite'), $('menu-invite')]) {
     const url = inviteUrls[inviteIndex];
-    const nodes = [el('h2', {}, T.inviteTitle)];
+    const nodes = [el('h2', {}, T.inviteTitle), ...hotspotNodes()];
     if (url) {
-      const code = qrcode(0, 'M');
-      code.addData(url);
-      code.make();
-      nodes.push(
-        el('p', {}, T.inviteSteps),
-        el('div', { className: 'qr', innerHTML: code.createSvgTag({ scalable: true, margin: 0 }) }),
-        el('p', { className: 'address' }, url));
-    } else {
+      nodes.push(el('p', {}, T.invitePage), qrNode(url), el('p', { className: 'address' }, url));
+    } else if (!hotspot || hotspot.status === 'ON') {
       nodes.push(el('p', {}, T.noNetwork));
     }
     if (inviteUrls.length > 1) {
@@ -368,11 +404,6 @@ function renderInvite() {
         className: 'small',
         textContent: T.otherAddress,
         onclick: () => { inviteIndex = (inviteIndex + 1) % inviteUrls.length; renderInvite(); },
-      }));
-    }
-    if (window.AndroidHost) {
-      nodes.push(el('button', {
-        className: 'small', textContent: T.hotspotSettings, onclick: () => window.AndroidHost.openNetworkSettings(),
       }));
     }
     container.replaceChildren(...nodes);
@@ -430,5 +461,5 @@ if (!hostKey) {
   });
 }
 
-setInterval(refreshInvite, 2000);
+setInterval(refreshInvite, 1500);
 poll();
