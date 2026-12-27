@@ -1,10 +1,10 @@
 package offlinepoker.server
 
 import fi.iki.elonen.NanoHTTPD
-import offlinepoker.engine.ActionType
 import offlinepoker.engine.BotLevel
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.net.InetAddress
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 
 /** Serves the web page and the game API to every phone on the local network. */
 class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD(port) {
-    private val room = GameRoom(hostKey)
+    private val casino = Casino(hostKey)
     private var ticker: ScheduledExecutorService? = null
 
     /** The page for the host's own phone, which unlocks the host controls. */
@@ -21,7 +21,7 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
     private fun startServing() {
         start(SOCKET_READ_TIMEOUT_MS, true)
         ticker = Executors.newSingleThreadScheduledExecutor().also {
-            it.scheduleWithFixedDelay(room::tick, 250, 250, TimeUnit.MILLISECONDS)
+            it.scheduleWithFixedDelay(casino::tick, 250, 250, TimeUnit.MILLISECONDS)
         }
     }
 
@@ -32,6 +32,9 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
 
     override fun serve(session: IHTTPSession): Response = try {
         when {
+            // Phones may also have a public address, through mobile data for example.
+            !LocalAddresses.isNearby(InetAddress.getByName(session.remoteIpAddress)) ->
+                json(Response.Status.FORBIDDEN, mapOf("error" to "LOCAL_ONLY"))
             session.uri.startsWith("/api/") -> serveApi(session)
             session.method == Method.GET -> serveFile(session.uri)
             else -> json(Response.Status.METHOD_NOT_ALLOWED, mapOf("error" to "NOT_FOUND"))
@@ -49,7 +52,7 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
 
         if (session.method == Method.GET) {
             return when (session.uri) {
-                "/api/state" -> ok(room.awaitState(token, host, number("since"), LONG_POLL_MS))
+                "/api/state" -> ok(casino.awaitState(token, host, number("since"), LONG_POLL_MS))
                 "/api/addresses" -> {
                     requireHost(host)
                     ok(mapOf("urls" to LocalAddresses.list().map { "http://$it:$listeningPort/" }))
@@ -60,14 +63,12 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
         if (session.uri.startsWith("/api/host/")) requireHost(host)
         var result: Map<String, Any?> = emptyMap()
         when (session.uri) {
-            "/api/join" -> result = mapOf("token" to room.join(param("name").orEmpty()))
-            "/api/rebuy" -> room.rebuy(token)
-            "/api/next" -> room.nextHand(token)
-            "/api/action" -> {
-                val type = ActionType.entries.firstOrNull { it.name == param("type") } ?: return notFound()
-                room.act(token, type, int("raiseTo"), number("turn"))
-            }
-            "/api/host/start" -> room.startGame(
+            "/api/join" -> result = mapOf("token" to casino.join(param("name").orEmpty()))
+            "/api/rebuy" -> casino.rebuy(token)
+            "/api/next" -> casino.next(token)
+            "/api/action" -> casino.act(token, ::param)
+            "/api/bet" -> casino.bet(token, ::param)
+            "/api/host/open" -> casino.openCasino(
                 Settings(
                     startingStack = int("startingStack"),
                     smallBlind = int("smallBlind"),
@@ -76,17 +77,22 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
                     botLevel = BotLevel.entries.firstOrNull { it.name == param("botLevel") } ?: BotLevel.NORMAL,
                 )
             )
-            "/api/host/bots" -> room.addBots(int("count"))
-            "/api/host/lobby" -> room.backToLobby()
-            "/api/host/skip" -> room.skipTurn(number("turn"))
-            "/api/host/kick" -> room.kick(param("id").orEmpty())
+            "/api/host/bots" -> casino.addBots(int("count"))
+            "/api/host/table" -> casino.openTable(
+                GameType.entries.firstOrNull { it.name == param("game") } ?: return notFound()
+            )
+            "/api/host/hall" -> casino.backToHall()
+            "/api/host/launch" -> casino.launch()
+            "/api/host/lobby" -> casino.backToLobby()
+            "/api/host/skip" -> casino.skipTurn(::param)
+            "/api/host/kick" -> casino.kick(param("id").orEmpty())
             else -> return notFound()
         }
         return ok(result)
     }
 
     private fun requireHost(key: String?) {
-        if (!room.isHost(key)) throw GameException("HOST_ONLY")
+        if (!casino.isHost(key)) throw GameException("HOST_ONLY")
     }
 
     private fun serveFile(uri: String): Response {

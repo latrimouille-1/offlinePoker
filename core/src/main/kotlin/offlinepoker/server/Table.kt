@@ -1,0 +1,98 @@
+package offlinepoker.server
+
+import offlinepoker.engine.Bot
+import offlinepoker.engine.IllegalMoveException
+
+/** A refused request. The browser translates [code] into a message for the player. */
+class GameException(val code: String) : Exception(code)
+
+enum class GameType { POKER, BLACKJACK, ROULETTE }
+
+/** Someone in the casino. */
+class Member(
+    val id: String,
+    var token: String,
+    val name: String,
+    /** Chips owned. The tables only change it when a round ends, so that a round can be cancelled. */
+    var stack: Int,
+    var lastSeen: Long,
+    /** Set for computer players only. The number picks the name shown by the browsers. */
+    val botNumber: Int? = null,
+    val bot: Bot? = null,
+) {
+    var rebuys = 0
+    var pendingPolls = 0
+    var shownConnected = true
+
+    /** Set for someone who left in the middle of a poker hand, and stays seated until its end. */
+    var removed = false
+    val isBot get() = bot != null
+
+    /** Adds [net] chips, which may be negative. */
+    fun receive(net: Long) {
+        stack = (stack + net).coerceIn(0, Casino.MAX_STACK.toLong()).toInt()
+    }
+}
+
+/** What a table may use of the casino. */
+interface TableContext {
+    val members: List<Member>
+    val settings: Settings
+    val random: java.security.SecureRandom
+    fun now(): Long
+
+    /** Wakes every phone up. To be called after each change. */
+    fun changed()
+
+    /** Outdates the taps made on the previous state of the game. To be called before [changed]. */
+    fun newTurn()
+    fun removeSeat(member: Member)
+}
+
+typealias Params = (String) -> String?
+
+/** Something to compute without blocking the phones. The result is applied if the turn is still the same. */
+typealias Thought = () -> (() -> Unit)
+
+/** The game being played. Every method is called with the casino's lock held. */
+abstract class Table(protected val casino: TableContext) {
+    /** Plays for [member]. The casino has already refused outdated taps. */
+    abstract fun act(member: Member, params: Params)
+
+    open fun bet(member: Member, params: Params): Unit = throw GameException("WRONG_PHASE")
+
+    /** Starts the next round. */
+    abstract fun next()
+
+    /** Starts the round without waiting for those who have not bet. */
+    open fun launch(): Unit = throw GameException("WRONG_PHASE")
+
+    /** Plays for someone who is away. */
+    abstract fun skipTurn()
+
+    /** Removes [member] from the round and from the casino. */
+    abstract fun leave(member: Member)
+
+    /** Called a few times per second. */
+    abstract fun tick(): Thought?
+
+    abstract fun describe(viewer: Member?): Map<String, Any?>
+    abstract fun describe(member: Member, viewer: Member?): Map<String, Any?>
+
+    protected fun legally(move: () -> Unit) = try {
+        move()
+    } catch (e: IllegalMoveException) {
+        throw GameException(e.message!!)
+    }
+
+    protected fun botDelay(watched: Boolean = true) = if (watched) 450L + casino.random.nextInt(600) else 250L
+
+    /** Bots that have lost everything come back when people may do so too. */
+    protected fun refillBots() {
+        if (!casino.settings.rebuysAllowed) return
+        for (bot in casino.members.filter { it.isBot && it.stack == 0 }) {
+            bot.stack = casino.settings.startingStack
+            bot.rebuys++
+        }
+    }
+}

@@ -5,7 +5,7 @@ import offlinepoker.engine.Card
 import offlinepoker.engine.HandCategory
 import offlinepoker.engine.HandCategory.*
 import offlinepoker.engine.HandEvaluator
-import offlinepoker.server.GameRoom
+import offlinepoker.server.Casino
 import offlinepoker.server.Settings
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -22,17 +22,17 @@ class FairnessTest {
     private class Deal(val hands: List<List<Card>>, val board: List<Card>)
 
     private fun playHands(count: Int): List<Deal> {
-        val room = GameRoom("key")
-        val tokens = List(4) { room.join("Player $it") }
-        fun state(token: String) = room.awaitState(token, null, 0, 0)
-        room.startGame(Settings(startingStack = 1_000_000, smallBlind = 1))
+        val casino = Casino("key")
+        val tokens = List(4) { casino.join("Player $it") }
+        fun state(token: String) = casino.awaitState(token, null, 0, 0)
+        casino.startPoker(Settings(startingStack = 1_000_000, smallBlind = 1))
         return List(count) {
             while (true) {
                 val states = tokens.map(::state)
                 val actor = states.indexOfFirst { it["actions"] != null }
                 if (actor < 0) break
                 val canCheck = (states[actor]["actions"] as Map<String, Any?>)["canCheck"] == true
-                room.act(tokens[actor], if (canCheck) ActionType.CHECK else ActionType.CALL, 0, states[actor]["turn"] as Long)
+                casino.play(tokens[actor], if (canCheck) ActionType.CHECK else ActionType.CALL, 0, states[actor]["turn"] as Long)
             }
             val end = state(tokens[0])
             assertEquals("HAND_OVER", end["phase"].toString())
@@ -40,7 +40,7 @@ class FairnessTest {
                 (player["cards"] as List<String>).map(Card::parse)
             }
             val board = (end["board"] as List<String>).map(Card::parse)
-            room.nextHand(tokens[0])
+            casino.next(tokens[0])
             Deal(hands, board)
         }
     }

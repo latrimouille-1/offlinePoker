@@ -9,7 +9,7 @@ import offlinepoker.engine.LegalActions
 import offlinepoker.engine.Move
 import offlinepoker.engine.TurnView
 import offlinepoker.server.GameException
-import offlinepoker.server.GameRoom
+import offlinepoker.server.Casino
 import offlinepoker.server.Settings
 import java.util.Random
 import kotlin.math.abs
@@ -99,8 +99,8 @@ class BotTest {
     }
 
     private var time = 1_000_000L
-    private val room = GameRoom("key", now = { time })
-    private fun state(token: String? = null) = room.awaitState(token, null, 0, 0)
+    private val casino = Casino("key", clock = { time })
+    private fun state(token: String? = null) = casino.awaitState(token, null, 0, 0)
     private fun phase() = state()["phase"].toString()
     private fun players() = state()["players"] as List<Map<String, Any?>>
 
@@ -113,16 +113,16 @@ class BotTest {
             when {
                 phase() == "HAND_OVER" -> {
                     played++
-                    if (players().first { it["id"] == mine["you"] }["stack"] == 0) room.rebuy(token)
-                    room.nextHand(token)
+                    if (players().first { it["id"] == mine["you"] }["stack"] == 0) casino.rebuy(token)
+                    casino.next(token)
                 }
                 mine["actions"] != null -> {
                     val canCheck = (mine["actions"] as Map<String, Any?>)["canCheck"] == true
-                    room.act(token, if (canCheck) ActionType.CHECK else ActionType.CALL, 0, mine["turn"] as Long)
+                    casino.play(token, if (canCheck) ActionType.CHECK else ActionType.CALL, 0, mine["turn"] as Long)
                 }
                 else -> {
                     time += 3000
-                    room.tick()
+                    casino.tick()
                 }
             }
         }
@@ -130,11 +130,11 @@ class BotTest {
 
     @Test
     fun onePersonCanPlayAloneAndNeverSeesTheBotsCards() {
-        val token = room.join("Ana")
-        room.addBots(8)
+        val token = casino.join("Ana")
+        casino.addBots(8)
         assertEquals(8, players().size)
-        assertEquals("TABLE_FULL", assertFailsWith<GameException> { room.addBots(1) }.code)
-        room.startGame(Settings())
+        assertEquals("TABLE_FULL", assertFailsWith<GameException> { casino.addBots(1) }.code)
+        casino.startPoker(Settings())
         val visible = (state(token)["players"] as List<Map<String, Any?>>).filter { it["cards"] != null }
         assertEquals(listOf(state(token)["you"]), visible.map { it["id"] })
         playAlone(token, 40)
@@ -142,19 +142,50 @@ class BotTest {
     }
 
     @Test
+    fun aLoneBotWithoutChipsRebuysForTheNextHand() {
+        val token = casino.join("Ana")
+        casino.addBots(1)
+        casino.startPoker(Settings(startingStack = 100, smallBlind = 25))
+        var hands = 0
+        while (true) {
+            assertTrue(hands++ < 500, "the bot never lost")
+            playAlone(token, 0)
+            while (phase() == "PLAYING") {
+                val actions = state(token)["actions"] as Map<String, Any?>?
+                if (actions == null) {
+                    time += 3000
+                    casino.tick()
+                } else if (actions["canRaise"] == true) {
+                    casino.play(token, ActionType.RAISE, actions["maxRaiseTo"] as Int, state()["turn"] as Long)
+                } else {
+                    casino.play(token, if (actions["canCheck"] == true) ActionType.CHECK else ActionType.CALL, 0, state()["turn"] as Long)
+                }
+            }
+            if (players().first { it["bot"] != null }["stack"] == 0) break
+            if (players().first { it["bot"] == null }["stack"] == 0) casino.rebuy(token)
+            casino.next(token)
+        }
+        assertEquals(true, state()["canContinue"], "the button for the next hand must be offered")
+        casino.next(token)
+        val bot = players().first { it["bot"] != null }
+        assertEquals(100, bot["stack"] as Int + bot["bet"] as Int)
+        assertEquals("PLAYING", phase())
+    }
+
+    @Test
     fun gameWithoutRebuysEndsWhenNoPersonIsLeft() {
-        val token = room.join("Ana")
-        room.addBots(3)
-        room.startGame(Settings(startingStack = 100, rebuysAllowed = false))
+        val token = casino.join("Ana")
+        casino.addBots(3)
+        casino.startPoker(Settings(startingStack = 100, rebuysAllowed = false))
         playAlone(token, Int.MAX_VALUE)
         assertEquals(400, players().sumOf { it["stack"] as Int })
     }
 
     @Test
     fun botsGiveUpTheirSeatInTheLobby() {
-        room.join("Ana")
-        room.addBots(7)
-        room.join("Bob")
+        casino.join("Ana")
+        casino.addBots(7)
+        casino.join("Bob")
         assertEquals(8, players().size)
         assertEquals(6, players().count { it["bot"] != null })
     }

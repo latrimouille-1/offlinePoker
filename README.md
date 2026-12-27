@@ -1,14 +1,16 @@
-# Offline Poker
+# Offline Casino
 
-Texas Hold'em for up to 8 players around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
+Poker (Texas Hold'em), blackjack and roulette for up to 8 players around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
 
-One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. The interface is in French.
+One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. Each player chooses French or English on their own phone.
 
 ## Playing
 
-1. On the host phone, open **Poker en famille**, sit down and tap *Créer le Wi-Fi de la table*. This hotspot needs no Internet connection and no SIM card (Android 8 or later). The phone's own hotspot, or any shared Wi-Fi network, works too.
+1. On the host phone, open **Casino en famille**, sit down and tap *Créer le Wi-Fi de la table*. This hotspot needs no Internet connection and no SIM card (Android 8 or later). The phone's own hotspot, or any shared Wi-Fi network, works too.
 2. On every other phone, scan the first QR code to join the Wi-Fi network, then the second one to open the game.
-3. The host taps *Commencer la partie*.
+3. The host taps *Ouvrir le casino*, then picks a game for everyone. *Changer de jeu*, in the menu, leads back to the hall.
+
+Everyone keeps the same chips from game to game. Leaving a game in the middle of a round cancels it and returns the bets.
 
 To play alone, or to complete the table, the host adds bots with *Ajouter un bot* or *Compléter la table*. They have three levels. No Wi-Fi is needed to play alone.
 
@@ -25,6 +27,15 @@ To play alone, or to complete the table, the host adds bots with *Ajouter un bot
 
 The game lives in the host phone's memory: closing the table ends it. Chips are play money.
 
+## Rules of the house
+
+- **Blackjack:** six decks shuffled for each round, the dealer stands on every 17, a blackjack pays 3 to 2, doubling on any two cards, up to four hands after splits, no insurance.
+- **Roulette:** a single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the other bets 1 to 1.
+
+## Security
+
+While the app is open, anyone on the same Wi-Fi network can open the game's page and join. The server only gives access to the game, never to the phone's files, and refuses devices that are not on the same local network. Traffic is not encrypted, so on a public network others could spy on or disturb the game. Prefer the table's own Wi-Fi or a home network.
+
 ## Building
 
 Requires JDK 17 or later and the Android SDK (platform 35).
@@ -39,12 +50,9 @@ The debug APK is signed with the key of the computer that built it. Android refu
 
 ## Code layout
 
-- `core/…/engine`: the rules of poker and the bots, with no dependency on Android or the network
-- `Bot.kt`: bots estimate their chances by simulating the rest of the hand, and are only given what a player in their seat could see
-- `core/…/server`: the table (`GameRoom`) and the HTTP server (`GameServer`). Phones follow the game by long polling, and only ever receive the cards they are allowed to see
-- `core/src/main/resources/web`: the interface, in plain JavaScript. All its texts are in `strings.fr.js`
+- `core/…/engine`: the rules of each game and the bots, with no dependency on Android or the network. Poker bots estimate their chances by simulating the rest of the hand, and are only given what a player in their seat could see
+- `core/…/server`: `Casino` (people, chips and the current game), one `Table` per game, and the HTTP server (`GameServer`). Phones follow the game by long polling, and only ever receive the cards they are allowed to see
+- `core/src/main/resources/web`: the interface, in plain JavaScript. Its texts are in `strings.fr.js` and `strings.en.js`
 - `app`: the Android app, which keeps the server running and shows the host's page
-
-Traffic is not encrypted, which is fine among family but not for real stakes.
 
 Third-party code: [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) (BSD), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and [NoSleep.js](https://github.com/richtr/NoSleep.js) (MIT).

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Poker en famille</string>
+    <string name="app_name">Casino en famille</string>
     <string name="notification_channel">Partie en cours</string>
     <string name="notification_text">La table est ouverte. Touchez pour revenir au jeu.</string>
     <string name="notification_stop">Fermer la table</string>

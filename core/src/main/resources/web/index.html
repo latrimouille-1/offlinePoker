@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f3b36">
-  <title>Poker en famille</title>
+  <title>Casino en famille</title>
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -14,6 +14,7 @@
   <main id="join-screen" class="screen form-screen" hidden>
     <h1 data-text="title"></h1>
     <p data-text="joinIntro"></p>
+    <div class="languages buttons"></div>
     <form id="join-form">
       <label for="name" data-text="yourName"></label>
       <input id="name" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" required>
@@ -56,10 +57,60 @@
     </form>
   </main>
 
-  <main id="game-screen" class="screen" hidden>
+  <main id="hall-screen" class="screen form-screen" hidden>
+    <header class="top">
+      <h1 data-text="hall"></h1>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <p id="hall-wait" data-text="hallWait"></p>
+    <section id="hall-games"></section>
+    <section>
+      <h2 data-text="wallets"></h2>
+      <ul id="hall-players" class="player-list"></ul>
+      <div id="hall-rebuy" class="stack"></div>
+    </section>
+  </main>
+
+  <main id="blackjack-screen" class="screen game-screen" hidden>
+    <header class="top">
+      <span id="bj-info"></span>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <ul id="bj-opponents" class="opponents"></ul>
+    <section class="middle">
+      <p id="bj-dealer-total" class="pot"></p>
+      <div id="bj-dealer" class="board fan"></div>
+      <p id="bj-message" class="message" role="status"></p>
+    </section>
+    <section id="bj-me" class="me"></section>
+    <section id="bj-controls" class="controls"></section>
+  </main>
+
+  <main id="roulette-screen" class="screen game-screen" hidden>
+    <header class="top">
+      <span id="rl-info"></span>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <div id="rl-history" class="history"></div>
+    <ul id="rl-players" class="tags"></ul>
+    <section id="rl-board" class="roulette-board"></section>
+    <section id="rl-spin" class="spin">
+      <div class="wheel-frame">
+        <div id="rl-wheel" class="wheel"></div>
+        <span id="rl-number" class="result-number"></span>
+      </div>
+      <p id="rl-result" class="pot" role="status"></p>
+      <p id="rl-net"></p>
+      <p id="rl-my-bets" class="hint"></p>
+    </section>
+    <p id="rl-message" class="message"></p>
+    <section id="rl-controls" class="controls"></section>
+  </main>
+
+  <main id="poker-screen" class="screen game-screen" hidden>
     <header class="top">
       <span id="hand-info"></span>
-      <button id="open-menu" class="small" data-text="menu"></button>
+      <button class="small open-menu" data-text="menu"></button>
     </header>
     <ul id="opponents" class="opponents"></ul>
     <section class="middle">
@@ -88,11 +139,16 @@
   <div id="menu" class="overlay" hidden>
     <div class="sheet form-screen">
       <button id="close-menu" data-text="close"></button>
+      <div class="languages buttons"></div>
       <section id="menu-invite"></section>
       <h2 data-text="players"></h2>
       <ul id="menu-players" class="player-list"></ul>
       <div id="menu-host" class="stack"></div>
-      <details>
+      <details id="menu-rules">
+        <summary data-text="rulesTitle"></summary>
+        <ul id="rules-text"></ul>
+      </details>
+      <details id="menu-ranking">
         <summary data-text="handRanking"></summary>
         <ol id="ranking"></ol>
       </details>
@@ -104,6 +160,12 @@
   <script src="vendor/qrcode.js"></script>
   <script src="vendor/nosleep.min.js"></script>
   <script src="strings.fr.js"></script>
+  <script src="strings.en.js"></script>
   <script src="app.js"></script>
+  <script src="betting.js"></script>
+  <script src="poker.js"></script>
+  <script src="blackjack.js"></script>
+  <script src="roulette.js"></script>
+  <script>startApp();</script>
 </body>
 </html>

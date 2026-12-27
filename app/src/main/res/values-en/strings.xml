@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Family Casino</string>
+    <string name="notification_channel">Game in progress</string>
+    <string name="notification_text">The table is open. Tap to return to the game.</string>
+    <string name="notification_stop">Close the table</string>
+    <string name="start_failed">The table could not be opened. Close the app and try again.</string>
+    <string name="quit_title">Close the table?</string>
+    <string name="quit_message">The game will end for every player.</string>
+    <string name="quit_confirm">Close</string>
+    <string name="quit_cancel">Keep playing</string>
+</resources>

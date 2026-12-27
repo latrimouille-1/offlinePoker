@@ -2,8 +2,9 @@ package offlinepoker
 
 import offlinepoker.engine.ActionType
 import offlinepoker.server.GameException
-import offlinepoker.server.GameRoom
+import offlinepoker.server.Casino
 import offlinepoker.server.Json
+import offlinepoker.server.PokerTable
 import offlinepoker.server.Settings
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,11 +14,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 @Suppress("UNCHECKED_CAST")
-class GameRoomTest {
+class PokerTableTest {
     private var time = 1_000_000L
-    private val room = GameRoom("key", now = { time })
+    private val casino = Casino("key", clock = { time })
 
-    private fun state(token: String?) = room.awaitState(token, null, 0, 0)
+    private fun state(token: String?) = casino.awaitState(token, null, 0, 0)
     private fun players(token: String?) = state(token)["players"] as List<Map<String, Any?>>
     private fun me(token: String) = players(token).first { it["id"] == state(token)["you"] }
     private fun turn() = state(null)["turn"] as Long
@@ -27,8 +28,8 @@ class GameRoomTest {
 
     @Test
     fun opponentsCardsAreNeverSent() {
-        val tokens = listOf("Ana", "Bob", "Chloé").map(room::join)
-        room.startGame(Settings())
+        val tokens = listOf("Ana", "Bob", "Chloé").map(casino::join)
+        casino.startPoker(Settings())
         for (token in tokens) {
             val (own, others) = players(token).partition { it["id"] == state(token)["you"] }
             assertNotNull(own.single()["cards"])
@@ -42,19 +43,19 @@ class GameRoomTest {
 
     @Test
     fun repeatedTapIsNotPlayedTwice() {
-        val tokens = listOf("Ana", "Bob").map(room::join)
-        room.startGame(Settings())
+        val tokens = listOf("Ana", "Bob").map(casino::join)
+        casino.startPoker(Settings())
         val turn = turn()
-        room.act(actorToken(tokens), ActionType.CALL, 0, turn)
-        assertEquals("NOT_YOUR_TURN", error { room.act(actorToken(tokens), ActionType.CHECK, 0, turn) })
+        casino.play(actorToken(tokens), ActionType.CALL, 0, turn)
+        assertEquals("NOT_YOUR_TURN", error { casino.play(actorToken(tokens), ActionType.CHECK, 0, turn) })
     }
 
     @Test
     fun disconnectedPlayerGetsTheirSeatBackByName() {
-        val first = room.join("Ana")
-        assertEquals("NAME_TAKEN", error { room.join("ana") })
-        time += GameRoom.DISCONNECTED_AFTER_MS
-        val second = room.join("ana")
+        val first = casino.join("Ana")
+        assertEquals("NAME_TAKEN", error { casino.join("ana") })
+        time += Casino.DISCONNECTED_AFTER_MS
+        val second = casino.join("ana")
         assertNotEquals(first, second)
         assertNull(state(first)["you"])
         assertEquals(1, players(second).size)
@@ -62,34 +63,34 @@ class GameRoomTest {
 
     @Test
     fun kickingThePlayerToActEndsAHeadsUpHand() {
-        val tokens = listOf("Ana", "Bob").map(room::join)
-        room.startGame(Settings())
-        room.kick(state(null)["actor"] as String)
+        val tokens = listOf("Ana", "Bob").map(casino::join)
+        casino.startPoker(Settings())
+        casino.kick(state(null)["actor"] as String)
         assertEquals("HAND_OVER", state(null)["phase"].toString())
         assertEquals(1010, players(null).single()["stack"])
-        assertEquals("NOT_ENOUGH_PLAYERS", error { room.nextHand(tokens.first { state(it)["you"] != null }) })
+        assertEquals("NOT_ENOUGH_PLAYERS", error { casino.next(tokens.first { state(it)["you"] != null }) })
     }
 
     @Test
     fun fullGameWithoutRebuysEndsWithOneWinner() {
-        val tokens = listOf("Ana", "Bob", "Chloé").map(room::join)
-        room.startGame(Settings(startingStack = 100, rebuysAllowed = false))
+        val tokens = listOf("Ana", "Bob", "Chloé").map(casino::join)
+        casino.startPoker(Settings(startingStack = 100, rebuysAllowed = false))
         var steps = 0
         while (state(null)["phase"].toString() != "GAME_OVER") {
             check(steps++ < 10_000)
             when {
-                state(null)["phase"].toString() == "HAND_OVER" -> room.nextHand(tokens[0])
+                state(null)["phase"].toString() == "HAND_OVER" -> casino.next(tokens[0])
                 state(null)["runout"] == true -> {
-                    time += GameRoom.RUNOUT_DELAY_MS
-                    room.tick()
+                    time += PokerTable.RUNOUT_DELAY_MS
+                    casino.tick()
                 }
                 else -> {
                     val token = actorToken(tokens)
                     val legal = state(token)["actions"] as Map<String, Any?>
                     if (legal["canRaise"] == true) {
-                        room.act(token, ActionType.RAISE, legal["maxRaiseTo"] as Int, turn())
+                        casino.play(token, ActionType.RAISE, legal["maxRaiseTo"] as Int, turn())
                     } else {
-                        room.act(token, if (legal["canCheck"] == true) ActionType.CHECK else ActionType.CALL, 0, turn())
+                        casino.play(token, if (legal["canCheck"] == true) ActionType.CHECK else ActionType.CALL, 0, turn())
                     }
                 }
             }
@@ -99,25 +100,25 @@ class GameRoomTest {
 
     @Test
     fun bustedPlayerCanRebuy() {
-        val tokens = listOf("Ana", "Bob").map(room::join)
-        room.startGame(Settings(startingStack = 100))
+        val tokens = listOf("Ana", "Bob").map(casino::join)
+        casino.startPoker(Settings(startingStack = 100))
         while (tokens.none { me(it)["stack"] == 0 && state(it)["phase"].toString() == "HAND_OVER" }) {
             when {
-                state(null)["phase"].toString() == "HAND_OVER" -> room.nextHand(tokens[0])
-                state(null)["runout"] == true -> { time += 5000; room.tick() }
+                state(null)["phase"].toString() == "HAND_OVER" -> casino.next(tokens[0])
+                state(null)["runout"] == true -> { time += 5000; casino.tick() }
                 else -> {
                     val token = actorToken(tokens)
                     val legal = state(token)["actions"] as Map<String, Any?>
-                    if (legal["canRaise"] == true) room.act(token, ActionType.RAISE, legal["maxRaiseTo"] as Int, turn())
-                    else room.act(token, ActionType.CALL, 0, turn())
+                    if (legal["canRaise"] == true) casino.play(token, ActionType.RAISE, legal["maxRaiseTo"] as Int, turn())
+                    else casino.play(token, ActionType.CALL, 0, turn())
                 }
             }
         }
         val loser = tokens.first { me(it)["stack"] == 0 }
-        assertEquals("WRONG_PHASE", error { room.rebuy(tokens.first { it != loser }) })
-        room.rebuy(loser)
+        assertEquals("WRONG_PHASE", error { casino.rebuy(tokens.first { it != loser }) })
+        casino.rebuy(loser)
         assertEquals(100, me(loser)["stack"])
-        room.nextHand(loser)
+        casino.next(loser)
     }
 
     @Test
