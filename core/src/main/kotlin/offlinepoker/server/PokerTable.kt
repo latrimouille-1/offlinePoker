@@ -9,6 +9,7 @@ import offlinepoker.engine.TurnView
 class PokerTable(casino: TableContext, private val newDeck: () -> List<Card>) : Table(casino) {
     private enum class Phase { PLAYING, HAND_OVER, GAME_OVER }
 
+    override val minimumStack = 1
     private var phase = Phase.HAND_OVER
     private lateinit var hand: Hand
     private var handNumber = 0

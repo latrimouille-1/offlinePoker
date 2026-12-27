@@ -38,12 +38,8 @@
         <input id="starting-stack" type="number" inputmode="numeric" min="4" max="1000000" value="1000" required>
       </div>
       <div class="field">
-        <label for="small-blind" data-text="smallBlindSetting"></label>
+        <label for="small-blind" data-text="minimumBet"></label>
         <input id="small-blind" type="number" inputmode="numeric" min="1" max="100000" value="10" required>
-      </div>
-      <div class="field">
-        <label for="double-every" data-text="doubleEvery"></label>
-        <select id="double-every"></select>
       </div>
       <div class="field">
         <label for="rebuys" data-text="allowRebuys"></label>
@@ -74,6 +70,7 @@
   <main id="blackjack-screen" class="screen game-screen" hidden>
     <header class="top">
       <span id="bj-info"></span>
+      <button class="small open-help"></button>
       <button class="small open-menu" data-text="menu"></button>
     </header>
     <ul id="bj-opponents" class="opponents"></ul>
@@ -86,30 +83,45 @@
     <section id="bj-controls" class="controls"></section>
   </main>
 
-  <main id="roulette-screen" class="screen game-screen" hidden>
+  <!-- Shared by the games where everyone bets on the spots of a board. -->
+  <main id="spot-screen" class="screen game-screen" hidden>
     <header class="top">
-      <span id="rl-info"></span>
+      <span id="spot-info"></span>
+      <button class="small open-help"></button>
       <button class="small open-menu" data-text="menu"></button>
     </header>
-    <div id="rl-history" class="history"></div>
-    <ul id="rl-players" class="tags"></ul>
-    <section id="rl-board" class="roulette-board"></section>
-    <section id="rl-spin" class="spin">
-      <div class="wheel-frame">
-        <div id="rl-wheel" class="wheel"></div>
-        <span id="rl-number" class="result-number"></span>
-      </div>
-      <p id="rl-result" class="pot" role="status"></p>
-      <p id="rl-net"></p>
-      <p id="rl-my-bets" class="hint"></p>
+    <div id="spot-history" class="history"></div>
+    <ul id="spot-players" class="tags"></ul>
+    <section id="spot-board"></section>
+    <section id="spot-result" class="spin">
+      <div id="spot-draw"></div>
+      <p id="spot-summary" class="pot" role="status"></p>
+      <p id="spot-net"></p>
+      <p id="spot-my-bets" class="hint"></p>
     </section>
-    <p id="rl-message" class="message"></p>
-    <section id="rl-controls" class="controls"></section>
+    <p id="spot-message" class="message"></p>
+    <section id="spot-controls" class="controls"></section>
+  </main>
+
+  <main id="perudo-screen" class="screen game-screen" hidden>
+    <header class="top">
+      <span id="pd-info"></span>
+      <button class="small open-help"></button>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <ul id="pd-opponents" class="opponents"></ul>
+    <section class="middle">
+      <div id="pd-bid" class="pd-bid"></div>
+      <div id="pd-message" class="message" role="status"></div>
+    </section>
+    <section id="pd-me" class="me"></section>
+    <section id="pd-controls" class="controls"></section>
   </main>
 
   <main id="poker-screen" class="screen game-screen" hidden>
     <header class="top">
       <span id="hand-info"></span>
+      <button class="small open-help"></button>
       <button class="small open-menu" data-text="menu"></button>
     </header>
     <ul id="opponents" class="opponents"></ul>
@@ -144,14 +156,28 @@
       <h2 data-text="players"></h2>
       <ul id="menu-players" class="player-list"></ul>
       <div id="menu-host" class="stack"></div>
-      <details id="menu-rules">
-        <summary data-text="rulesTitle"></summary>
-        <ul id="rules-text"></ul>
-      </details>
-      <details id="menu-ranking">
-        <summary data-text="handRanking"></summary>
-        <ol id="ranking"></ol>
-      </details>
+    </div>
+  </div>
+
+  <div id="game-sheet" class="overlay" hidden>
+    <div class="sheet form-screen">
+      <button id="close-sheet" data-text="close"></button>
+      <h1 id="sheet-title"></h1>
+      <form id="game-options">
+        <div id="poker-options" class="stack">
+          <p id="blinds-note"></p>
+          <div class="field">
+            <label for="double-every" data-text="doubleEvery"></label>
+            <select id="double-every"></select>
+          </div>
+        </div>
+        <div id="perudo-options" class="field">
+          <label for="perudo-dice" data-text="dicePerPlayer"></label>
+          <select id="perudo-dice"></select>
+        </div>
+        <button class="primary" data-text="play"></button>
+      </form>
+      <div id="help-text" class="stack"></div>
     </div>
   </div>
 
@@ -166,6 +192,10 @@
   <script src="poker.js"></script>
   <script src="blackjack.js"></script>
   <script src="roulette.js"></script>
+  <script src="baccarat.js"></script>
+  <script src="sicbo.js"></script>
+  <script src="horses.js"></script>
+  <script src="perudo.js"></script>
   <script>startApp();</script>
 </body>
 </html>

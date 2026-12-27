@@ -174,7 +174,7 @@ class CasinoTest {
         val ana = house.join("Ana")
         house.addBots(7)
         house.openCasino(Settings())
-        for (game in listOf(GameType.BLACKJACK, GameType.ROULETTE)) {
+        for (game in GameType.entries - GameType.POKER - GameType.PERUDO) {
             house.openTable(game)
             var rounds = 0
             var steps = 0
@@ -198,5 +198,77 @@ class CasinoTest {
             assertEquals(1000, ((house.awaitState(ana, null, 0, 0)["players"] as List<Map<String, Any?>>)[0])["stack"])
             house.backToHall()
         }
+    }
+
+    @Test
+    fun gameOptionsAreChosenWithTheGame() {
+        val (ana, bob) = listOf("Ana", "Bob").map(casino::join)
+        casino.openCasino(Settings())
+        assertEquals("INVALID_SETTINGS", error { casino.openTable(GameType.PERUDO, mapOf("perudoDice" to "9")::get) })
+        casino.openTable(GameType.PERUDO, mapOf("perudoDice" to "2")::get)
+        assertEquals(4, state()["totalDice"])
+        // Nobody sees the dice of the others.
+        for (token in listOf(ana, bob)) {
+            val s = state(token)
+            for (player in s["players"] as List<Map<String, Any?>>) {
+                assertEquals(player["id"] == s["you"], player["dice"] != null)
+            }
+        }
+        assertTrue((state()["players"] as List<Map<String, Any?>>).all { it["dice"] == null })
+    }
+
+    @Test
+    fun perudoWinnerTakesAllTheEntries() {
+        val tokens = listOf("Ana", "Bob", "Zoe").map(casino::join)
+        casino.openCasino(Settings())
+        casino.openTable(GameType.PERUDO, mapOf("perudoDice" to "1")::get)
+        assertEquals(950, stack(tokens[0]))
+        fun play(vararg params: Pair<String, String>) {
+            val token = tokens.first { me(it)["id"] == state()["actor"] }
+            casino.act(token, (mapOf("turn" to state()["turn"].toString()) + params)::get)
+        }
+        var rounds = 0
+        while (phase() != "RESULT") {
+            assertTrue(rounds++ < 20)
+            if (phase() == "REVEAL") {
+                tokens.forEach(::state)
+                time += 4000
+                casino.tick()
+            } else if (state()["bid"] == null) play("type" to "BID", "count" to "1", "face" to "6")
+            else play("type" to "LIAR")
+        }
+        assertEquals(listOf(950, 950, 1100), tokens.map { stack(it) as Int }.sorted())
+        casino.next(tokens[0])
+        assertEquals("PLAYING", phase())
+        casino.backToHall()
+        assertEquals(3000, tokens.sumOf { stack(it) as Int }, "an unfinished game is refunded")
+    }
+
+    @Test
+    fun drawsStayHiddenUntilTheyAreShown() {
+        val ana = casino.join("Ana")
+        casino.openCasino(Settings())
+        casino.openTable(GameType.SIC_BO)
+        bet(ana, "bets" to "small:10")
+        assertEquals("PLAYING", phase())
+        assertEquals(null, state(ana)["dice"])
+        waitFor("RESULT", ana)
+        assertEquals(3, (state(ana)["dice"] as List<*>).size)
+        casino.backToHall()
+        casino.openTable(GameType.BACCARAT)
+        bet(ana, "bets" to "tie:10")
+        assertEquals(1, (state(ana)["playerCards"] as List<*>).size)
+        assertEquals(0, (state(ana)["bankerCards"] as List<*>).size)
+        assertEquals(null, state(ana)["winner"])
+    }
+
+    @Test
+    fun bettingEverythingIsNotBeingRuined() {
+        val (ana, _) = listOf("Ana", "Bob").map(casino::join)
+        casino.openCasino(Settings())
+        casino.openTable(GameType.ROULETTE)
+        bet(ana, "bets" to "red:1000")
+        assertEquals(0, stack(ana))
+        assertEquals(false, state(ana)["canRebuy"])
     }
 }

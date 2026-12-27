@@ -3,7 +3,7 @@
 let blackjackBet = 0;
 
 GAMES.BLACKJACK = () => {
-  $('bj-info').textContent = T.tableInfo('BLACKJACK', state.unit);
+  $('bj-info').textContent = T.tableInfo(T.games.BLACKJACK, state.unit);
   $('bj-opponents').replaceChildren(...opponents().map(blackjackSeat));
 
   const cards = state.dealer.map(card);

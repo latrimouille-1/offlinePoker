@@ -69,7 +69,9 @@ input, select {
   display: flex; flex-direction: column; gap: 8px;
   height: 100vh; height: 100dvh;
 }
-.top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .9rem; }
+.top { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+.top > :first-child { margin-right: auto; }
+.open-help { width: 44px; }
 .opponents { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 6px; overflow-y: auto; min-height: 54px; }
 .seat {
   position: relative; display: flex; justify-content: space-between; gap: 4px;
@@ -133,8 +135,9 @@ input, select {
 
 /* Hall */
 .hint { font-weight: 400; }
-.game { display: flex; align-items: center; gap: 14px; min-height: 76px; text-align: left; }
-.game:disabled { opacity: 1; }
+.game-row { display: flex; gap: 8px; }
+.help { flex: none; width: 48px; color: var(--gold); font-size: 1.2rem; }
+.game { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 76px; text-align: left; }
 .game strong, .game .hint { display: block; }
 .game strong { font-size: 1.15rem; }
 .game-icon {
@@ -146,7 +149,7 @@ input, select {
 
 /* Chips and bets */
 .controls, .me, .top { flex-shrink: 0; }
-.controls { display: grid; gap: 8px; align-content: end; }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: end; }
 .controls p { flex: 1; text-align: center; }
 .chips { display: flex; justify-content: space-between; gap: 6px; }
 .chip {
@@ -179,8 +182,9 @@ input, select {
 .tag { padding: 1px 8px; border-radius: 8px; background: var(--felt-dark); font-size: .8rem; }
 .tag .name { margin-right: 5px; }
 .tag.winner { background: var(--felt-light); }
-.roulette-board {
-  flex: 1; display: grid; gap: 2px; min-height: 0; overflow-y: auto;
+.spot-board { flex: 1; min-height: 0; overflow-y: auto; }
+.roulette {
+  display: grid; gap: 2px;
   grid-template-columns: 1.2fr .9fr 1fr 1fr 1fr; grid-template-rows: repeat(14, minmax(23px, 1fr));
 }
 .spot { position: relative; min-height: 0; padding: 0; border-radius: 4px; color: #fff; font-size: .9rem; }
@@ -205,6 +209,78 @@ input, select {
 }
 @media (prefers-reduced-motion: reduce) { .wheel { transition: none; } }
 
+/* The other boards: rows of spots */
+.baccarat, .sic_bo, .horses { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.spot-row { display: flex; gap: 4px; }
+.spot-row .spot { flex: 1 1 0; min-width: 0; min-height: 40px; }
+.spot-row .spot strong, .odds { display: block; }
+.odds { font-size: .72rem; font-weight: 400; }
+.blue-spot { background: #1c5f9e; }
+.main-row .spot { min-height: 120px; font-size: 1.1rem; }
+.baccarat .spot-row:last-child .spot { min-height: 72px; }
+.baccarat .placed, .sic_bo .placed { top: auto; bottom: 1px; transform: none; }
+.sic_bo { justify-content: safe center; }
+.sic_bo > *, .baccarat > * { flex-shrink: 0; }
+.baccarat .has-bet, .sic_bo .has-bet { padding-left: 0; text-align: center; outline: 2px solid var(--gold); outline-offset: -2px; }
+#spot-draw { width: 100%; display: flex; justify-content: center; }
+.bc-hands { display: flex; gap: 8px; width: 100%; }
+.bc-hand { flex: 1; padding: 10px 2px; border: 2px solid transparent; border-radius: 12px; background: var(--felt-dark); }
+.bc-hand.winner { border-color: var(--gold); }
+.bc-hand .fan { flex-wrap: nowrap; gap: 3px; margin-top: 6px; }
+.bc-hand .card { width: 44px; height: 62px; font-size: 1.3rem; }
+
+/* Dice */
+.die {
+  display: inline-block; width: 38px; height: 38px; border-radius: 8px; background: var(--card);
+  vertical-align: middle; color: var(--ink);
+}
+.die svg { display: block; fill: currentColor; }
+.die.small { width: 20px; height: 20px; border-radius: 4px; }
+.die.tiny { width: 15px; height: 15px; margin: 0 1px; border-radius: 3px; }
+.die.unknown { background: var(--felt-light); border: 2px solid var(--card); }
+.die.counted { background: var(--gold); box-shadow: 0 0 0 2px var(--text); }
+.dice { display: flex; flex-wrap: wrap; gap: 6px; }
+.seat .dice { gap: 3px; margin-top: 2px; }
+.big-dice { display: flex; gap: 14px; }
+.big-dice .die { width: 76px; height: 76px; border-radius: 14px; }
+.shaking .die { animation: shake .35s infinite alternate ease-in-out; }
+.shaking .die:nth-child(2) { animation-delay: -.12s; }
+.shaking .die:nth-child(3) { animation-delay: -.25s; }
+@keyframes shake { from { transform: translateY(9px) rotate(-14deg); } to { transform: translateY(-9px) rotate(14deg); } }
+
+/* Horse racing */
+.race-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; align-items: center; text-align: center; }
+.race-row .spot { min-height: 48px; }
+.horse-name { text-align: left; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.horse-name .past { display: inline-block; }
+.horse-0 { background: #c22f35; } .horse-1 { background: #1c5f9e; } .horse-2 { background: #f3c969; color: var(--ink); }
+.horse-3 { background: #1c8a4b; } .horse-4 { background: #8a4bb0; } .horse-5 { background: #1c2526; }
+.track { width: 100%; border-radius: 10px; overflow: hidden; background: var(--felt-dark); }
+.lane { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; border-bottom: 1px dashed var(--line); }
+.lane:last-child { border-bottom: 0; }
+.lane-run { position: relative; flex: 1; height: 100%; margin-left: 30px; border-right: 3px double var(--card); }
+.runner { position: absolute; font-size: 1.6rem; line-height: 40px; transform: translateX(-100%) scaleX(-1); }
+.rank { width: 34px; font-weight: 700; }
+
+/* Perudo */
+.pd-bid { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 1.7rem; font-weight: 700; }
+#pd-me .info { margin-left: auto; text-align: right; flex: none; }
+.faces { display: flex; gap: 5px; }
+.faces button { flex: 1; min-width: 0; padding: 2px; }
+.faces .die { width: 100%; max-width: 32px; height: auto; }
+.faces [aria-pressed=true] { background: var(--gold); border-color: var(--gold); }
+.counter { display: flex; align-items: center; gap: 8px; }
+.counter button { width: 48px; padding: 4px; font-size: 1.2rem; }
+.counter strong { min-width: 34px; font-size: 1.4rem; text-align: center; }
+.counter .primary { flex: 1; min-width: 0; white-space: nowrap; }
+
+/* Help */
+#help-text { gap: 20px; }
+#help-text ul { display: grid; gap: 8px; }
+#help-text li:not(.payout) { margin-left: 18px; list-style: disc; }
+.payout { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.payout strong { flex: none; }
+
 /* Small phones, or browsers with tall toolbars. */
 @media (max-width: 360px) { .controls .buttons { gap: 5px; font-size: .92rem; } }
 @media (max-height: 640px) {
@@ -223,13 +299,21 @@ input, select {
   .chip { width: 46px; height: 46px; }
   .fan { min-height: 58px; }
   .placing .history, .placing .tags { display: none; }
-  #rl-message { min-height: 0; font-size: .8rem; }
+  #spot-message { min-height: 0; font-size: .8rem; }
+  .spot-row .spot { min-height: 32px; }
+  .main-row .spot { min-height: 90px; }
+  .race-row .spot { min-height: 40px; }
+  .lane { height: 34px; }
+  .runner { line-height: 34px; }
+  .sic_bo { gap: 3px; }
+  .sic_bo .hint { line-height: 1.2; }
+  .counter button { font-size: 1.05rem; }
+  .faces button, .counter button { min-height: 42px; }
   .raising .opponents { display: none; }
 }
 
 .overlay { position: fixed; inset: 0; z-index: 1; background: var(--felt); overflow-y: auto; }
 .sheet { max-width: 520px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 12px 32px; }
-summary { min-height: 44px; font-weight: 600; cursor: pointer; }
 .toast {
   position: fixed; z-index: 2; left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top));
   max-width: 496px; margin: 0 auto; padding: 12px 16px;

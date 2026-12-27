@@ -72,14 +72,14 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
                 Settings(
                     startingStack = int("startingStack"),
                     smallBlind = int("smallBlind"),
-                    doubleBlindsEvery = int("doubleBlindsEvery"),
                     rebuysAllowed = param("rebuysAllowed") == "true",
                     botLevel = BotLevel.entries.firstOrNull { it.name == param("botLevel") } ?: BotLevel.NORMAL,
                 )
             )
             "/api/host/bots" -> casino.addBots(int("count"))
             "/api/host/table" -> casino.openTable(
-                GameType.entries.firstOrNull { it.name == param("game") } ?: return notFound()
+                GameType.entries.firstOrNull { it.name == param("game") } ?: return notFound(),
+                ::param,
             )
             "/api/host/hall" -> casino.backToHall()
             "/api/host/launch" -> casino.launch()

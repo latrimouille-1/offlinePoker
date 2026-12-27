@@ -17,6 +17,7 @@ abstract class BettingTable<B : Any>(casino: TableContext) : Table(casino) {
     private val bets = mutableMapOf<String, B?>()
 
     protected val unit get() = casino.settings.smallBlind
+    override val minimumStack get() = unit
 
     /** Reads a bet from a request, or throws. */
     protected abstract fun parse(params: Params): B

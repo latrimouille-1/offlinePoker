@@ -13,6 +13,8 @@ data class Settings(
     /** Number of poker hands between two doublings of the blinds, or 0 to keep them constant. */
     val doubleBlindsEvery: Int = 0,
     val rebuysAllowed: Boolean = true,
+    /** Dice of each player at the start of a game of perudo. */
+    val perudoDice: Int = 5,
     val botLevel: BotLevel = BotLevel.NORMAL,
 )
 
@@ -31,6 +33,7 @@ class Casino(
     private val newDeck: () -> List<Card> = { Card.fullDeck().shuffled(SecureRandom()) },
     private val newShoe: () -> List<Card> = { BlackjackRound.shoe().shuffled(SecureRandom()) },
     private val spin: () -> Int = { SecureRandom().nextInt(37) },
+    private val rollDie: () -> Int = { SecureRandom().nextInt(6) + 1 },
 ) {
     private val lock = Object()
     private val members = mutableListOf<Member>()
@@ -93,8 +96,7 @@ class Casino(
     fun rebuy(token: String?) = synchronized(lock) {
         val member = memberFor(token)
         // Tables only take the chips at the end of a round: here, the player has really lost them all.
-        val broke = member.stack == 0 || (member.stack < settings.smallBlind && table !is PokerTable)
-        if (!open || !settings.rebuysAllowed || !broke) throw GameException("WRONG_PHASE")
+        if (!canRebuy(member)) throw GameException("WRONG_PHASE")
         member.receive(settings.startingStack.toLong())
         member.rebuys++
         changed()
@@ -140,7 +142,7 @@ class Casino(
         if (open) throw GameException("WRONG_PHASE")
         val valid = newSettings.smallBlind in 1..100_000 &&
             newSettings.startingStack in newSettings.smallBlind * 4..1_000_000 &&
-            newSettings.doubleBlindsEvery in 0..1000
+            newSettings.doubleBlindsEvery in 0..1000 && newSettings.perudoDice in 1..6
         if (!valid) throw GameException("INVALID_SETTINGS")
         settings = newSettings
         resetChips()
@@ -148,8 +150,17 @@ class Casino(
         changed()
     }
 
-    fun openTable(newGame: GameType) = synchronized(lock) {
+    /** Leads everyone to a game. Its own options are in [params], and keep their last value when absent. */
+    fun openTable(newGame: GameType, params: Params = { null }) = synchronized(lock) {
         if (!open || table != null) throw GameException("WRONG_PHASE")
+        fun option(name: String, current: Int, allowed: IntRange): Int {
+            val value = (params(name) ?: return current).toIntOrNull()
+            return value?.takeIf { it in allowed } ?: throw GameException("INVALID_SETTINGS")
+        }
+        settings = settings.copy(
+            doubleBlindsEvery = option("doubleBlindsEvery", settings.doubleBlindsEvery, 0..1000),
+            perudoDice = option("perudoDice", settings.perudoDice, 1..6),
+        )
         table = when (newGame) {
             GameType.POKER -> {
                 if (!PokerTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")
@@ -157,6 +168,13 @@ class Casino(
             }
             GameType.BLACKJACK -> BlackjackTable(context, newShoe)
             GameType.ROULETTE -> RouletteTable(context, spin)
+            GameType.BACCARAT -> BaccaratTable(context, newShoe)
+            GameType.SIC_BO -> SicBoTable(context, rollDie)
+            GameType.HORSES -> HorseTable(context)
+            GameType.PERUDO -> {
+                if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")
+                PerudoTable(context, rollDie)
+            }
         }
         game = newGame
         changed()
@@ -231,6 +249,9 @@ class Casino(
 
     // ---- Internals, called with the lock held ----
 
+    private fun canRebuy(member: Member) =
+        open && settings.rebuysAllowed && member.stack < (table?.minimumStack ?: settings.smallBlind)
+
     private fun currentTable() = table ?: throw GameException("WRONG_PHASE")
 
     private fun closeTable() {
@@ -279,7 +300,8 @@ class Casino(
             "isHost" to isHost,
             "you" to viewer?.id,
             "startingStack" to settings.startingStack,
-            "rebuysAllowed" to settings.rebuysAllowed,
+            "minimumBet" to settings.smallBlind,
+            "canRebuy" to (viewer != null && canRebuy(viewer)),
             "players" to members.map { member ->
                 mapOf(
                     "id" to member.id,

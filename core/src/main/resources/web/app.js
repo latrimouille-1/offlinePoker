@@ -111,19 +111,25 @@ function setToken(value) {
 const me = () => state.players.find((player) => player.id === state.you);
 const displayName = (player) => (player.id === state.you ? `${player.name} (${T.you})` : player.name);
 
-/** Each game's screen, filled by its own file. */
+/** What each game draws, filled by its own file. */
 const GAMES = {};
+const GAME_ORDER = ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES', 'PERUDO'];
+
+/** The games played on the shared betting screen of betting.js. */
+const SPOT_GAMES = {};
 
 function render() {
   if (!state.you && token) setToken(null);
-  const screen = !state.you ? 'join' : state.game ? state.game.toLowerCase() : state.phase.toLowerCase();
+  const screen = !state.you ? 'join' : state.game ? (SPOT_GAMES[state.game] ? 'spot' : state.game.toLowerCase()) : state.phase.toLowerCase();
   for (const node of document.querySelectorAll('main')) node.hidden = node.id !== `${screen}-screen`;
   if (!state.you || state.phase === 'LOBBY') $('menu').hidden = true;
+  // The game sheet closes when its game starts, or when everyone moves elsewhere.
+  if (sheetPlace !== screen) closeSheet();
   if (!state.you) return;
   if (state.phase === 'LOBBY') renderLobby();
   else if (state.phase === 'HALL') renderHall();
   else {
-    GAMES[state.game]();
+    (GAMES[state.game] || renderSpotGame)();
     notifyTurn();
   }
   renderMenu();
@@ -142,25 +148,71 @@ function opponents() {
   return [...state.players.slice(seat + 1), ...state.players.slice(0, seat)];
 }
 
-const isBroke = (player) => state.rebuysAllowed && (player.stack === 0 || (state.unit && !player.wager && player.stack < state.unit));
 const rebuyButton = () => el('button', { className: 'primary', textContent: T.rebuy, onclick: () => send('rebuy') });
 const hallButton = () => el('button', { textContent: T.backToHall, onclick: () => send('host/hall') });
 
 function renderHall() {
   $('hall-wait').hidden = state.isHost;
-  $('hall-games').replaceChildren(...['POKER', 'BLACKJACK', 'ROULETTE'].map((game) =>
-    el('button', { className: 'game', disabled: !state.isHost, onclick: () => send('host/table', { game }) },
-      el('span', { className: 'game-icon' }, T.gameIcons[game]),
-      el('span', {},
-        el('strong', {}, T.games[game]),
-        el('span', { className: 'hint' }, T.gameHints[game])))));
+  $('hall-games').replaceChildren(...GAME_ORDER.map((game) =>
+    el('div', { className: 'game-row' },
+      el('button', { className: 'game', onclick: () => chooseGame(game) },
+        el('span', { className: 'game-icon' }, T.gameIcons[game]),
+        el('span', {},
+          el('strong', {}, T.games[game]),
+          el('span', { className: 'hint' }, T.gameHints[game]))),
+      helpButton(game))));
   const gain = (player) => player.stack - state.startingStack * (1 + player.rebuys);
   const ranking = [...state.players].sort((a, b) => gain(b) - gain(a));
   $('hall-players').replaceChildren(...ranking.map((player) =>
     el('li', { className: player.connected ? '' : 'away' },
       el('span', {}, displayName(player), player.rebuys > 0 && el('span', { className: 'hint' }, ` · ${T.rebuys(player.rebuys)}`)),
       el('span', {}, `${T.number(player.stack)} `, gainNode(gain(player))))));
-  $('hall-rebuy').replaceChildren(...(isBroke(me()) ? [rebuyButton()] : []));
+  $('hall-rebuy').replaceChildren(...(state.canRebuy ? [rebuyButton()] : []));
+}
+
+// ---- Help and options of a game ----
+
+/** Options that only concern one game, asked for when the host picks it. */
+const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options' };
+let sheetGame = null;
+let sheetPlace = null;
+
+function helpButton(game) {
+  const button = el('button', { className: 'help', textContent: '?', onclick: () => openSheet(game, false) });
+  button.setAttribute('aria-label', T.helpFor(T.games[game]));
+  return button;
+}
+
+function chooseGame(game) {
+  if (state.isHost && !GAME_OPTIONS[game]) send('host/table', { game });
+  else openSheet(game, state.isHost);
+}
+
+function openSheet(game, withOptions) {
+  sheetGame = game;
+  sheetPlace = [...document.querySelectorAll('main')].find((node) => !node.hidden).id.replace('-screen', '');
+  $('game-options').hidden = !withOptions;
+  for (const id of Object.values(GAME_OPTIONS)) $(id).hidden = id !== GAME_OPTIONS[game];
+  renderSheet();
+  $('game-sheet').hidden = false;
+  $('game-sheet').scrollTop = 0;
+}
+
+function closeSheet() {
+  sheetGame = null;
+  $('game-sheet').hidden = true;
+}
+
+function renderSheet() {
+  if (!sheetGame) return;
+  $('sheet-title').textContent = T.games[sheetGame];
+  $('blinds-note').textContent = T.blindsNote(state.minimumBet);
+  $('help-text').replaceChildren(...T.help[sheetGame].map(([title, ...lines]) =>
+    el('section', {},
+      el('h2', {}, title),
+      el('ul', {}, ...lines.map((line) => (Array.isArray(line)
+        ? el('li', { className: 'payout' }, el('span', {}, line[0]), el('strong', {}, line[1]))
+        : el('li', {}, line)))))));
 }
 
 const gainNode = (gain) => el('span', { className: gain > 0 ? 'gain' : gain < 0 ? 'loss' : 'hint' }, T.gain(gain));
@@ -204,7 +256,7 @@ function renderMenu() {
     state.game && el('button', {
       textContent: T.backToHall,
       onclick: () => {
-        const idle = !['PLAYING'].includes(state.phase);
+        const idle = !['PLAYING', 'REVEAL'].includes(state.phase);
         if (idle || confirm(T.confirmHall)) send('host/hall').then((ok) => { if (ok) $('menu').hidden = true; });
       },
     }),
@@ -213,9 +265,6 @@ function renderMenu() {
       onclick: () => confirm(T.confirmEndGame) && send('host/lobby'),
     }),
   ].filter(Boolean) : []));
-  $('menu-ranking').hidden = state.game !== 'POKER';
-  $('menu-rules').hidden = !['BLACKJACK', 'ROULETTE'].includes(state.game);
-  if (state.game) $('rules-text').replaceChildren(...(T.rules[state.game] || []).map((line) => el('li', {}, line)));
 }
 
 const skipButton = (actor) => el('button', {
@@ -239,6 +288,20 @@ function card(code) {
   const node = el('span', { className: `card${red ? ' red' : ''}` }, el('span', {}, rank), el('span', {}, symbol));
   node.setAttribute('role', 'img');
   node.setAttribute('aria-label', label);
+  return node;
+}
+
+/** A die, or a hidden one if there is no face. */
+function die(face, className = '') {
+  const pips = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[face] || [];
+  const node = el('span', { className: `die ${face ? '' : 'unknown'} ${className}` });
+  // Only built from the constants above, so writing it as markup is safe.
+  node.innerHTML = `<svg viewBox="0 0 30 30">${pips.map((i) =>
+    `<circle cx="${7 + (i % 3) * 8}" cy="${7 + Math.floor(i / 3) * 8}" r="${face === 1 ? 4.5 : 3}"/>`).join('')}</svg>`;
+  if (face) {
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', String(face));
+  }
   return node;
 }
 
@@ -337,10 +400,11 @@ function setLanguage(code) {
   document.documentElement.lang = code;
   document.title = T.title;
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = T[node.dataset.text];
+  for (const node of document.querySelectorAll('.open-help')) node.setAttribute('aria-label', T.helpLabel);
   $('offline').textContent = T.connectionLost;
   fillSelect('double-every', [0, 5, 10, 20].map((hands) => [hands, T.doubleOption(hands)]), 0);
   fillSelect('bot-level', Object.entries(T.botLevels), 'NORMAL');
-  $('ranking').replaceChildren(...T.ranking.map((name) => el('li', {}, name)));
+  fillSelect('perudo-dice', [1, 2, 3, 4, 5, 6].map((count) => [count, String(count)]), 5);
   for (const box of document.querySelectorAll('.languages')) {
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', T.language);
@@ -362,6 +426,7 @@ function setLanguage(code) {
   if (state) {
     nameBots(state);
     render();
+    renderSheet();
   }
 }
 
@@ -383,7 +448,6 @@ $('start-form').onsubmit = (event) => {
   send('host/open', {
     startingStack: $('starting-stack').value,
     smallBlind: $('small-blind').value,
-    doubleBlindsEvery: $('double-every').value,
     rebuysAllowed: $('rebuys').checked,
     botLevel: $('bot-level').value,
   });
@@ -392,6 +456,16 @@ $('start-form').onsubmit = (event) => {
 for (const node of document.querySelectorAll('.open-menu')) {
   node.onclick = () => { $('menu').hidden = false; refreshInvite(); };
 }
+for (const node of document.querySelectorAll('.open-help')) {
+  node.textContent = '?';
+  node.onclick = () => openSheet(state.game, false);
+}
+$('close-sheet').onclick = closeSheet;
+$('game-options').onsubmit = (event) => {
+  event.preventDefault();
+  const options = sheetGame === 'POKER' ? { doubleBlindsEvery: $('double-every').value } : { perudoDice: $('perudo-dice').value };
+  send('host/table', { game: sheetGame, ...options });
+};
 $('close-menu').onclick = () => { $('menu').hidden = true; };
 
 // A phone that wakes up holds a dead request: replace it at once.

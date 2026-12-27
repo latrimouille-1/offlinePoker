@@ -110,7 +110,7 @@ function renderControls() {
     }
     if (actions.canRaise) button(state.currentBet ? T.raise : T.bet, openRaisePanel);
   } else if (state.phase === 'HAND_OVER') {
-    if (isBroke(player)) buttons.push(rebuyButton());
+    if (state.canRebuy) buttons.push(rebuyButton());
     if (state.canContinue) {
       button(T.nextHand, () => send('next'), player.stack ? 'primary' : '');
     } else if (player.stack > 0) {

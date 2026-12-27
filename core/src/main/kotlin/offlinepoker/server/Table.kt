@@ -6,7 +6,7 @@ import offlinepoker.engine.IllegalMoveException
 /** A refused request. The browser translates [code] into a message for the player. */
 class GameException(val code: String) : Exception(code)
 
-enum class GameType { POKER, BLACKJACK, ROULETTE }
+enum class GameType { POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO }
 
 /** Someone in the casino. */
 class Member(
@@ -56,6 +56,9 @@ typealias Thought = () -> (() -> Unit)
 
 /** The game being played. Every method is called with the casino's lock held. */
 abstract class Table(protected val casino: TableContext) {
+    /** The fewest chips needed to take part. Below that, a player may rebuy. */
+    abstract val minimumStack: Int
+
     /** Plays for [member]. The casino has already refused outdated taps. */
     abstract fun act(member: Member, params: Params)
 
@@ -87,11 +90,11 @@ abstract class Table(protected val casino: TableContext) {
 
     protected fun botDelay(watched: Boolean = true) = if (watched) 450L + casino.random.nextInt(600) else 250L
 
-    /** Bots that have lost everything come back when people may do so too. */
+    /** Bots that can no longer play come back when people may do so too. */
     protected fun refillBots() {
         if (!casino.settings.rebuysAllowed) return
-        for (bot in casino.members.filter { it.isBot && it.stack == 0 }) {
-            bot.stack = casino.settings.startingStack
+        for (bot in casino.members.filter { it.isBot && it.stack < minimumStack }) {
+            bot.receive(casino.settings.startingStack.toLong())
             bot.rebuys++
         }
     }
