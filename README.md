@@ -35,7 +35,7 @@ Each game has a help page, behind its *?* button.
 - **Baccarat:** punto banco with six decks shuffled for each round. The banker's wins pay 0.95 to 1, a tie 8 to 1 and a pair 11 to 1.
 - **Sic bo:** the usual bets on three dice, except those on combinations of two numbers.
 - **Horse racing:** six horses whose strength changes with each race. The odds follow their real chances, less 5 %.
-- **Perudo:** ones are wild, except in palifico rounds. Everyone pays five times the minimum bet, and the last player with dice wins it all.
+- **Perudo:** ones are wild, except in palifico rounds. As a house rule, a bid can never go down to a lower number, except to ones. Everyone pays five times the minimum bet, and the last player with dice wins it all.
 - **Roulette:** a single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the other bets 1 to 1.
 
 ## Security

@@ -54,7 +54,8 @@ class PerudoGame(ids: List<String>, val startingDice: Int, firstIndex: Int, priv
             // Ones are half as frequent as the other faces, which count them too.
             new.face == 1 -> new.count * 2 >= old.count
             old.face == 1 -> new.count > old.count * 2
-            else -> new.count > old.count || (new.count == old.count && new.face > old.face)
+            // A house rule: unlike in the usual game, more dice do not allow a lower face.
+            else -> new.face >= old.face && new.count >= old.count && new != old
         }
     }
 

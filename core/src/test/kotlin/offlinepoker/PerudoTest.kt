@@ -31,10 +31,12 @@ class PerudoTest {
         assertFalse(game.canBid(Bid(2, 1)), "nobody starts with ones")
         assertEquals(listOf(null, 1, 1, 1, 1, 1), game.minimumCounts())
         game.bid("a", Bid(5, 4))
-        // Half the dice for ones, one more for lower faces, and as many for higher ones.
-        assertEquals(listOf(3, 6, 6, 6, 5, 5), game.minimumCounts())
+        // Half the dice for ones, one more for the same face, and as many for higher ones.
+        assertEquals(listOf(3, null, null, 6, 5, 5), game.minimumCounts())
         assertFailsWith<IllegalMoveException> { game.bid("a", Bid(6, 4)) }
         assertFailsWith<IllegalMoveException> { game.bid("b", Bid(5, 3)) }
+        assertFailsWith<IllegalMoveException>("more dice do not allow a lower face") { game.bid("b", Bid(6, 3)) }
+        assertTrue(game.canBid(Bid(7, 6)), "both may go up")
         assertFailsWith<IllegalMoveException> { game.bid("b", Bid(11, 4)) }
         game.bid("b", Bid(3, 1))
         assertEquals(listOf(4, 7, 7, 7, 7, 7), game.minimumCounts())
