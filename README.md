@@ -1,6 +1,6 @@
 # Offline Poker
 
-Texas Hold'em for 2 to 8 players around the same table, each on their own phone, **without any Internet connection**.
+Texas Hold'em for up to 8 players around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
 
 One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. The interface is in French.
 
@@ -9,6 +9,8 @@ One Android phone hosts the game. The other phones, iPhone or Android, install n
 1. On the host phone, open **Poker en famille**, sit down and tap *Créer le Wi-Fi de la table*. This hotspot needs no Internet connection and no SIM card (Android 8 or later). The phone's own hotspot, or any shared Wi-Fi network, works too.
 2. On every other phone, scan the first QR code to join the Wi-Fi network, then the second one to open the game.
 3. The host taps *Commencer la partie*.
+
+To play alone, or to complete the table, the host adds bots with *Ajouter un bot* or *Compléter la table*. They have three levels. No Wi-Fi is needed to play alone.
 
 ### If something goes wrong
 
@@ -37,7 +39,8 @@ The debug APK is signed with the key of the computer that built it. Android refu
 
 ## Code layout
 
-- `core/…/engine`: the rules of poker, with no dependency on Android or the network
+- `core/…/engine`: the rules of poker and the bots, with no dependency on Android or the network
+- `Bot.kt`: bots estimate their chances by simulating the rest of the hand, and are only given what a player in their seat could see
 - `core/…/server`: the table (`GameRoom`) and the HTTP server (`GameServer`). Phones follow the game by long polling, and only ever receive the cards they are allowed to see
 - `core/src/main/resources/web`: the interface, in plain JavaScript. All its texts are in `strings.fr.js`
 - `app`: the Android app, which keeps the server running and shows the host's page

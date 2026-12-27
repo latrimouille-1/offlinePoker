@@ -1,11 +1,14 @@
 package offlinepoker.server
 
 import offlinepoker.engine.ActionType
+import offlinepoker.engine.Bot
+import offlinepoker.engine.BotLevel
 import offlinepoker.engine.Card
 import offlinepoker.engine.Hand
 import offlinepoker.engine.HandEvaluator
 import offlinepoker.engine.HandPlayer
 import offlinepoker.engine.IllegalMoveException
+import offlinepoker.engine.TurnView
 import java.security.SecureRandom
 
 /** A refused request. The browser translates [code] into a message for the player. */
@@ -17,6 +20,7 @@ data class Settings(
     /** Number of hands between two doublings of the blinds, or 0 to keep them constant. */
     val doubleBlindsEvery: Int = 0,
     val rebuysAllowed: Boolean = true,
+    val botLevel: BotLevel = BotLevel.NORMAL,
 )
 
 enum class Phase { LOBBY, PLAYING, HAND_OVER, GAME_OVER }
@@ -32,7 +36,16 @@ class GameRoom(
     private val now: () -> Long = System::currentTimeMillis,
     private val newDeck: () -> List<Card> = { Card.fullDeck().shuffled(SecureRandom()) },
 ) {
-    private class Member(val id: String, var token: String, val name: String, var stack: Int, var lastSeen: Long) {
+    private class Member(
+        val id: String,
+        var token: String,
+        val name: String,
+        var stack: Int,
+        var lastSeen: Long,
+        /** Set for computer players only. The number picks the name shown by the browsers. */
+        val botNumber: Int? = null,
+        val bot: Bot? = null,
+    ) {
         var pendingPolls = 0
         var shownConnected = true
         var removed = false
@@ -47,6 +60,7 @@ class GameRoom(
     private var handNumber = 0
     private var dealerSeat = -1
     private var nextRunoutAt = 0L
+    private var botActsAt = 0L
     private var nextMemberId = 1
 
     // Starting from the clock keeps versions from a previous run of the app from matching.
@@ -69,7 +83,12 @@ class GameRoom(
             changed()
             return existing.token
         }
-        if (members.size >= MAX_PLAYERS) throw GameException("TABLE_FULL")
+        if (members.size >= MAX_PLAYERS) {
+            // Before the game, bots give up their seats to people.
+            val bot = members.lastOrNull { it.bot != null }
+            if (phase != Phase.LOBBY || bot == null) throw GameException("TABLE_FULL")
+            removeSeat(bot)
+        }
         val member = Member("p${nextMemberId++}", newToken(), name, settings.startingStack, now())
         members += member
         changed()
@@ -97,6 +116,19 @@ class GameRoom(
     }
 
     // ---- Host controls ----
+
+    /** Seats up to [count] computer players, as long as there are free seats. */
+    fun addBots(count: Int) = synchronized(lock) {
+        if (members.size >= MAX_PLAYERS) throw GameException("TABLE_FULL")
+        repeat(minOf(count, MAX_PLAYERS - members.size)) {
+            val number = (0 until MAX_PLAYERS).first { number -> members.none { it.botNumber == number } }
+            members += Member(
+                "p${nextMemberId++}", newToken(), "bot-$number", settings.startingStack, now(),
+                number, Bot(aggression = random.nextDouble()),
+            )
+        }
+        changed()
+    }
 
     fun startGame(newSettings: Settings) = synchronized(lock) {
         if (phase != Phase.LOBBY) throw GameException("WRONG_PHASE")
@@ -170,13 +202,40 @@ class GameRoom(
             describe(members.firstOrNull { it.token == token }, isHost(hostKey))
         }
 
-    /** To be called a few times per second: reveals all-in boards and notices disconnections. */
-    fun tick() = synchronized(lock) {
-        refreshConnections()
-        val current = hand
-        if (current != null && current.awaitingRunout && now() >= nextRunoutAt) {
-            current.advanceRunout()
-            afterMove(current)
+    /** To be called a few times per second: plays for the bots, reveals all-in boards and notices disconnections. */
+    fun tick() {
+        synchronized(lock) {
+            refreshConnections()
+            val current = hand
+            if (current != null && current.awaitingRunout && now() >= nextRunoutAt) {
+                current.advanceRunout()
+                afterMove(current)
+            }
+        }
+        playBotTurn()
+    }
+
+    private fun playBotTurn() {
+        val bot: Bot
+        val view: TurnView
+        val turn: Long
+        val level: BotLevel
+        val id: String
+        synchronized(lock) {
+            val current = hand ?: return
+            val actor = current.actor ?: return
+            bot = members.first { it.id == actor.id }.bot ?: return
+            if (now() < botActsAt) return
+            view = TurnView.of(current)
+            turn = turnVersion
+            level = settings.botLevel
+            id = actor.id
+        }
+        // Thinking takes a moment on a phone, so the lock is not held meanwhile.
+        val move = bot.decide(view, level)
+        synchronized(lock) {
+            // The host may have removed the bot or stopped the game while it was thinking.
+            if (phase == Phase.PLAYING && turn == turnVersion) play(id, move.type, move.raiseTo, turn)
         }
     }
 
@@ -199,6 +258,9 @@ class GameRoom(
     }
 
     private fun startHand() {
+        if (settings.rebuysAllowed) {
+            members.filter { it.bot != null && it.stack == 0 }.forEach { it.stack = settings.startingStack }
+        }
         val seated = members.filter { it.stack > 0 }
         if (seated.size < 2) throw GameException("NOT_ENOUGH_PLAYERS")
         do dealerSeat = (dealerSeat + 1) % members.size while (members[dealerSeat].stack == 0)
@@ -224,15 +286,23 @@ class GameRoom(
     }
 
     private fun afterMove(current: Hand) {
+        if (current.actor?.id?.let(::isBot) == true) {
+            // Bots take their time while people are playing, and finish quickly once they have folded.
+            val watched = current.players.any { !it.folded && !isBot(it.id) }
+            botActsAt = now() + if (watched) 450 + random.nextInt(600) else 250
+        }
         if (current.awaitingRunout) nextRunoutAt = now() + RUNOUT_DELAY_MS
         if (current.finished) {
             for (player in current.players) members.first { it.id == player.id }.stack = player.stack
             members.filter { it.removed }.forEach(::removeSeat)
-            val gameWon = members.count { it.stack > 0 } < 2 && !settings.rebuysAllowed
-            phase = if (gameWon) Phase.GAME_OVER else Phase.HAND_OVER
+            val survivors = members.filter { it.stack > 0 }
+            val gameEnded = !settings.rebuysAllowed && (survivors.size < 2 || survivors.all { it.bot != null })
+            phase = if (gameEnded) Phase.GAME_OVER else Phase.HAND_OVER
         }
         changed()
     }
+
+    private fun isBot(id: String) = members.any { it.id == id && it.bot != null }
 
     private fun removeSeat(member: Member) {
         val seat = members.indexOf(member)
@@ -246,7 +316,7 @@ class GameRoom(
     private fun newToken() = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
 
     private fun isConnected(member: Member) =
-        member.pendingPolls > 0 || now() - member.lastSeen < DISCONNECTED_AFTER_MS
+        member.bot != null || member.pendingPolls > 0 || now() - member.lastSeen < DISCONNECTED_AFTER_MS
 
     private fun refreshConnections() {
         val stale = members.filter { it.shownConnected != isConnected(it) }
@@ -302,6 +372,7 @@ class GameRoom(
         return mapOf(
             "id" to member.id,
             "name" to member.name,
+            "bot" to member.botNumber,
             "connected" to member.shownConnected,
             "stack" to if (phase == Phase.PLAYING && seat != null) seat.stack else member.stack,
             "inHand" to (seat != null),

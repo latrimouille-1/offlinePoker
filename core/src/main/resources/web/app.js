@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const hostKey = new URLSearchParams(location.hash.slice(1)).get('host');
 const TOKEN_KEY = 'poker-token';
 const NAME_KEY = 'poker-name';
+const MAX_PLAYERS = 8;
 
 let token = localStorage.getItem(TOKEN_KEY);
 let state = null;
@@ -71,6 +72,7 @@ async function poll() {
       failures = 0;
       $('offline').hidden = true;
       if (!state || next.version !== state.version) {
+        for (const player of next.players) if (player.bot !== null) player.name = T.botNames[player.bot];
         state = next;
         render();
       }
@@ -120,7 +122,15 @@ function renderLobby() {
   $('lobby-players').replaceChildren(...state.players.map(playerRow));
   $('lobby-wait').hidden = state.isHost;
   $('start-form').hidden = !state.isHost;
+  $('lobby-bots').replaceChildren(...botButtons());
   $('start').disabled = state.players.length < 2;
+}
+
+function botButtons() {
+  const free = MAX_PLAYERS - state.players.length;
+  if (!state.isHost || !free) return [];
+  const button = (textContent, count) => el('button', { textContent, onclick: () => send('host/bots', { count }) });
+  return [el('div', { className: 'buttons' }, button(T.addBot, 1), free > 1 && button(T.fillWithBots, free))];
 }
 
 function playerRow(player) {
@@ -130,7 +140,11 @@ function playerRow(player) {
     canRemove && el('button', {
       className: 'small',
       textContent: T.remove,
-      onclick: () => confirm(T.confirmRemove(player.name)) && send('host/kick', { id: player.id }),
+      onclick: () => {
+        // In the lobby, a bot has nothing to lose.
+        const harmless = player.bot !== null && state.phase === 'LOBBY';
+        if (harmless || confirm(T.confirmRemove(player.name))) send('host/kick', { id: player.id });
+      },
     }));
 }
 
@@ -138,7 +152,8 @@ function renderMenu() {
   $('menu-players').replaceChildren(...state.players.map(playerRow));
   const actor = state.players.find((player) => player.id === state.actor);
   $('menu-host').replaceChildren(...(state.isHost ? [
-    ...(actor && actor.id !== state.you ? [skipButton(actor)] : []),
+    ...botButtons(),
+    ...(actor && actor.id !== state.you && actor.bot === null ? [skipButton(actor)] : []),
     el('button', {
       textContent: T.endGame,
       onclick: () => confirm(T.confirmEndGame) && send('host/lobby'),
@@ -224,8 +239,9 @@ function renderMessage() {
       lines.push(player.id === state.you ? T.youWin(player.won, hand) : T.wins(player.name, player.won, hand));
     }
     if (state.phase === 'GAME_OVER') {
-      const champion = state.players.find((player) => player.stack > 0);
-      if (champion) lines.push(T.champion(champion.name));
+      const survivors = state.players.filter((player) => player.stack > 0);
+      if (survivors.length === 1) lines.push(T.champion(survivors[0].name));
+      else if (survivors.length) lines.push(T.botsWin);
     }
   }
   $('message').replaceChildren(...lines.map((line) => el('p', {}, line)));
@@ -281,6 +297,8 @@ function renderControls() {
     } else if (player.stack > 0) {
       buttons.push(el('p', {}, T.waitingPlayers));
     }
+  } else if (state.phase === 'GAME_OVER') {
+    if (state.isHost) button(T.newGame, () => send('host/lobby'), 'primary');
   } else if (state.phase === 'PLAYING') {
     const actor = state.players.find((p) => p.id === state.actor);
     if (state.isHost && actor && !actor.connected) buttons.push(skipButton(actor));
@@ -423,6 +441,8 @@ function toast(text) {
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = T[node.dataset.text];
 $('offline').textContent = T.connectionLost;
 $('double-every').append(...[0, 5, 10, 20].map((hands) => el('option', { value: hands }, T.doubleOption(hands))));
+$('bot-level').append(...['EASY', 'NORMAL', 'HARD'].map((level) => el('option', { value: level }, T.botLevels[level])));
+$('bot-level').value = 'NORMAL';
 $('ranking').append(...T.ranking.map((name) => el('li', {}, name)));
 $('name').value = localStorage.getItem(NAME_KEY) || '';
 
@@ -444,6 +464,7 @@ $('start-form').onsubmit = (event) => {
     smallBlind: $('small-blind').value,
     doubleBlindsEvery: $('double-every').value,
     rebuysAllowed: $('rebuys').checked,
+    botLevel: $('bot-level').value,
   });
 };
 

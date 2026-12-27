@@ -23,11 +23,12 @@
 
   <main id="lobby-screen" class="screen form-screen" hidden>
     <h1 data-text="title"></h1>
-    <section id="lobby-invite"></section>
     <section>
       <h2 id="lobby-count"></h2>
       <ul id="lobby-players" class="player-list"></ul>
+      <div id="lobby-bots" class="stack"></div>
     </section>
+    <section id="lobby-invite"></section>
     <p id="lobby-wait" data-text="waitForHost"></p>
     <form id="start-form">
       <h2 data-text="settings"></h2>
@@ -46,6 +47,10 @@
       <div class="field">
         <label for="rebuys" data-text="allowRebuys"></label>
         <input id="rebuys" type="checkbox" checked>
+      </div>
+      <div class="field">
+        <label for="bot-level" data-text="botLevel"></label>
+        <select id="bot-level"></select>
       </div>
       <button id="start" class="primary" data-text="start"></button>
     </form>

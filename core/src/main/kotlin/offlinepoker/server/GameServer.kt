@@ -2,6 +2,7 @@ package offlinepoker.server
 
 import fi.iki.elonen.NanoHTTPD
 import offlinepoker.engine.ActionType
+import offlinepoker.engine.BotLevel
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.security.SecureRandom
@@ -72,8 +73,10 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
                     smallBlind = int("smallBlind"),
                     doubleBlindsEvery = int("doubleBlindsEvery"),
                     rebuysAllowed = param("rebuysAllowed") == "true",
+                    botLevel = BotLevel.entries.firstOrNull { it.name == param("botLevel") } ?: BotLevel.NORMAL,
                 )
             )
+            "/api/host/bots" -> room.addBots(int("count"))
             "/api/host/lobby" -> room.backToLobby()
             "/api/host/skip" -> room.skipTurn(number("turn"))
             "/api/host/kick" -> room.kick(param("id").orEmpty())

@@ -4,6 +4,8 @@ import offlinepoker.engine.Card
 import offlinepoker.engine.HandCategory
 import offlinepoker.engine.HandCategory.*
 import offlinepoker.engine.HandEvaluator
+import kotlin.math.sign
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -53,5 +55,23 @@ class HandEvaluatorTest {
     fun handlesIncompleteBoards() {
         check("Ah Ad", PAIR, 14)
         check("Ah Kd", HIGH_CARD, 14, 13)
+    }
+
+    @Test
+    fun fastScoreRanksHandsLikeTheReadableEvaluator() {
+        val random = Random(5)
+        // Few ranks and suits make rare hands frequent.
+        val decks = listOf(
+            Card.fullDeck(), Card.fullDeck().filter { it.rank >= 9 }, Card.fullDeck().filter { it.suit.ordinal < 2 },
+        )
+        repeat(300_000) {
+            val cards = decks[it % 3].shuffled(random)
+            val size = random.nextInt(2, 8)
+            val a = cards.take(size)
+            val b = cards.drop(7).take(size)
+            val expected = HandEvaluator.evaluate(a).compareTo(HandEvaluator.evaluate(b)).sign
+            val actual = HandEvaluator.score(a.take(2), a.drop(2)).compareTo(HandEvaluator.score(b.take(2), b.drop(2))).sign
+            assertEquals(expected, actual, "$a / $b")
+        }
     }
 }
