@@ -271,4 +271,43 @@ class CasinoTest {
         assertEquals(0, stack(ana))
         assertEquals(false, state(ana)["canRebuy"])
     }
+
+    @Test
+    fun everyoneAnswersTheInsuranceAtTheSameTime() {
+        shoe = "Th 9h As 9d Kd Tc"
+        val (ana, bob) = listOf("Ana", "Bob").map(casino::join)
+        casino.openCasino(Settings())
+        casino.openTable(GameType.BLACKJACK)
+        bet(ana, "amount" to "100")
+        bet(bob, "amount" to "200")
+        val turn = state()["turn"].toString()
+        assertEquals(listOf(50, 100), listOf(ana, bob).map { state(it)["insuranceOffer"] })
+        assertEquals(false, state(ana)["dealerBlackjack"])
+        fun answer(token: String, type: String) = casino.act(token, mapOf("turn" to turn, "type" to type)::get)
+        answer(ana, "INSURE")
+        assertEquals("NOT_YOUR_TURN", error { answer(ana, "INSURE") })
+        assertEquals(850, stack(ana))
+        assertEquals(null, me(ana)["insuranceNet"], "nobody knows yet")
+        answer(bob, "NO_INSURANCE")
+        waitFor("RESULT", ana, bob)
+        assertEquals(listOf(1000, 800), listOf(stack(ana), stack(bob)))
+    }
+
+    @Test
+    fun insuranceDoesNotWaitForThoseWhoAreAway() {
+        shoe = "Th 9h As 9d Kd 7c"
+        val (ana, bob) = listOf("Ana", "Bob").map(casino::join)
+        casino.openCasino(Settings())
+        casino.openTable(GameType.BLACKJACK)
+        bet(ana, "amount" to "100")
+        bet(bob, "amount" to "200")
+        act(ana, "NO_INSURANCE")
+        repeat(10) {
+            state(ana)
+            time += 1000
+            casino.tick()
+        }
+        assertEquals(emptyList<String>(), state(ana)["insuring"])
+        assertEquals(me(ana)["id"], state()["actor"])
+    }
 }

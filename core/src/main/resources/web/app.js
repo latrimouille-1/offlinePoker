@@ -137,7 +137,7 @@ function render() {
 
 /** Vibrates when it becomes this player's turn. */
 function notifyTurn() {
-  if (!state.actions || notifiedTurn === state.turn) return;
+  if (!(state.actions || state.insuranceOffer) || notifiedTurn === state.turn) return;
   notifiedTurn = state.turn;
   if (navigator.vibrate) navigator.vibrate(150);
 }

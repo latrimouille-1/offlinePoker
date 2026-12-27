@@ -21,6 +21,10 @@ function blackjackMessage() {
   if (state.phase === 'BETTING') return bettingMessage();
   if (state.phase === 'RESULT') return resultText(me());
   if (state.actions) return T.yourTurn;
+  if (state.insuranceOffer) return T.insuranceQuestion;
+  if (state.insuring.length) {
+    return T.waitingForBets(state.players.filter((player) => state.insuring.includes(player.id)).map((player) => player.name));
+  }
   const actor = state.players.find((player) => player.id === state.actor);
   if (!actor) return T.dealerPlays;
   return actor.connected ? T.waitingFor(actor.name) : T.waitingDisconnected(actor.name);
@@ -45,10 +49,19 @@ function blackjackSeat(player) {
     el('div', {},
       el('div', { className: 'name' }, player.name),
       el('div', {}, T.number(player.stack), player.wager > 0 && el('span', { className: 'bet' }, ` ${T.placed(player.wager)}`)),
+      insuranceNode(player),
       ...player.hands.map((hand) => el('div', { className: 'mini-hand' },
         ...hand.cards.map(miniCard),
         el('span', { className: resultClass(hand) }, ` ${handTotal(hand)}`)))),
     el('div', { className: 'side state' }, status));
+}
+
+/** What a player paid for an insurance, then what it won or lost. */
+function insuranceNode(player) {
+  if (!player.insurance) return null;
+  const net = player.insuranceNet;
+  return el('div', { className: net > 0 ? 'gain' : net < 0 ? 'loss' : 'bet' },
+    `${T.insurance} ${net === null ? T.number(player.insurance) : T.gain(net)}`);
 }
 
 function miniCard(code) {
@@ -75,7 +88,8 @@ function renderBlackjackMe() {
     el('div', { className: 'info' },
       el('div', {}, player.name),
       el('div', { className: 'stack-size' }, T.number(player.stack)),
-      player.wager > 0 && el('div', { className: 'bet' }, T.placed(player.wager))));
+      player.wager > 0 && el('div', { className: 'bet' }, T.placed(player.wager)),
+      insuranceNode(player)));
 }
 
 function renderBlackjackControls() {
@@ -89,6 +103,18 @@ function renderBlackjackControls() {
       box.replaceChildren(
         el('div', { className: 'buttons' },
           button('HIT', 'primary'), button('STAND', 'primary'), button('DOUBLE'), button('SPLIT')));
+      return;
+    }
+    if (state.insuranceOffer) {
+      box.replaceChildren(el('div', { className: 'buttons' },
+        el('button', { textContent: T.noInsurance, onclick: () => blackjackAct('NO_INSURANCE') }),
+        el('button', { textContent: `${T.insurance} ${T.number(state.insuranceOffer)}`, onclick: () => blackjackAct('INSURE') })));
+      return;
+    }
+    if (state.insuring.length) {
+      box.replaceChildren(el('div', { className: 'buttons' }, state.isHost && el('button', {
+        textContent: T.goOnWithoutWaiting, onclick: () => send('host/skip', { turn: state.turn }),
+      })));
       return;
     }
     const actor = state.players.find((player) => player.id === state.actor);

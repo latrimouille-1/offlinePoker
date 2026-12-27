@@ -31,7 +31,7 @@ The game lives in the host phone's memory: closing the table ends it. Chips are 
 
 Each game has a help page, behind its *?* button.
 
-- **Blackjack:** six decks shuffled for each round, the dealer stands on every 17, a blackjack pays 3 to 2, doubling on any two cards, up to four hands after splits, no insurance.
+- **Blackjack:** six decks shuffled for each round, the dealer stands on every 17, a blackjack pays 3 to 2, doubling on any two cards, up to four hands after splits, insurance at 2 to 1 when the dealer shows an ace, no surrender.
 - **Baccarat:** punto banco with six decks shuffled for each round. The banker's wins pay 0.95 to 1, a tie 8 to 1 and a pair 11 to 1.
 - **Sic bo:** the usual bets on three dice, except those on combinations of two numbers.
 - **Horse racing:** six horses whose strength changes with each race. The odds follow their real chances, less 5 %.

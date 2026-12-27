@@ -43,6 +43,14 @@ class BlackjackPlayer internal constructor(val id: String, val stack: Int, bet: 
     val hands = mutableListOf(BlackjackHand(cards, bet))
     val totalBet get() = hands.sumOf { it.bet }
 
+    /** Chips placed on the dealer having a blackjack, and what they won or lost once that is known. */
+    var insurance = 0
+        internal set
+    var insuranceNet: Int? = null
+        internal set
+
+    val chipsLeft get() = stack - totalBet - insurance
+
     /** Chips won or lost, once the round is finished. */
     var net = 0
         internal set
@@ -53,7 +61,10 @@ class BlackjackPlayer internal constructor(val id: String, val stack: Int, bet: 
  *
  * Rules: the dealer stands on every 17 and checks for a blackjack first, a blackjack pays 3 to 2,
  * doubling is allowed on any two cards, and pairs can be split up to four hands. Split aces
- * receive a single card each. There is no insurance.
+ * receive a single card each.
+ *
+ * When the dealer shows an ace, players are first offered an insurance: a side bet of half their own,
+ * which pays 2 to 1 if the dealer has a blackjack. They all answer before the dealer checks.
  */
 class BlackjackRound(bets: List<Bet>, deck: List<Card>) {
     class Bet(val id: String, val amount: Int, val stack: Int)
@@ -66,6 +77,7 @@ class BlackjackRound(bets: List<Bet>, deck: List<Card>) {
         private set
     var finished = false
         private set
+    private val undecided = mutableSetOf<String>()
     private var playerIndex = 0
     var handIndex = 0
         private set
@@ -78,18 +90,40 @@ class BlackjackRound(bets: List<Bet>, deck: List<Card>) {
         dealer += cards.removeFirst()
         players = bets.mapIndexed { i, bet -> BlackjackPlayer(bet.id, bet.stack, bet.amount, listOf(first[i], second[i])) }
         for (player in players) if (player.hands[0].isBlackjack) player.hands[0].done = true
-        if (BlackjackHand.isBlackjack(dealer)) players.forEach { it.hands[0].done = true }
+        if (dealer[0].rank == 14) players.filter { insuranceCost(it) in 1..it.chipsLeft }.forEach { undecided += it.id }
+        if (undecided.isEmpty()) checkDealerBlackjack()
+    }
+
+    /** The players who have not answered the offer of an insurance yet. Nobody plays before they have. */
+    val insuring: Set<String> get() = undecided
+
+    /** Half the bet, rounded down. */
+    fun insuranceCost(player: BlackjackPlayer) = player.hands[0].bet / 2
+
+    fun answerInsurance(playerId: String, accept: Boolean) {
+        if (!undecided.remove(playerId)) throw IllegalMoveException("NOT_YOUR_TURN")
+        val player = players.first { it.id == playerId }
+        if (accept) player.insurance = insuranceCost(player)
+        if (undecided.isEmpty()) checkDealerBlackjack()
+    }
+
+    private fun checkDealerBlackjack() {
+        val blackjack = BlackjackHand.isBlackjack(dealer)
+        for (player in players) {
+            if (player.insurance > 0) player.insuranceNet = if (blackjack) player.insurance * 2 else -player.insurance
+            if (blackjack) player.hands[0].done = true
+        }
         skipDoneHands()
     }
 
-    /** The player to act, or null when it is the dealer's turn. */
-    val actor: BlackjackPlayer? get() = players.getOrNull(playerIndex)
+    /** The player to act, or null when it is the dealer's turn or while insurances are being offered. */
+    val actor: BlackjackPlayer? get() = if (undecided.isEmpty()) players.getOrNull(playerIndex) else null
     val currentHand: BlackjackHand? get() = actor?.hands?.get(handIndex)
 
     fun legalActions(): Set<BlackjackAction> {
         val player = actor ?: return emptySet()
         val hand = currentHand!!
-        val canPay = player.stack - player.totalBet >= hand.bet
+        val canPay = player.chipsLeft >= hand.bet
         val twoCards = hand.cards.size == 2
         val pair = twoCards && BlackjackHand.value(hand.cards[0]) == BlackjackHand.value(hand.cards[1])
         return buildSet {
@@ -130,12 +164,12 @@ class BlackjackRound(bets: List<Bet>, deck: List<Card>) {
     /** Stands on every hand of a player who left. */
     fun standAll(playerId: String) {
         players.firstOrNull { it.id == playerId }?.hands?.forEach { it.done = true }
-        skipDoneHands()
+        if (playerId in undecided) answerInsurance(playerId, false) else skipDoneHands()
     }
 
     /** The dealer's next step, once every player is done: reveal the hidden card, draw, or settle. */
     fun advanceDealer() {
-        check(actor == null && !finished)
+        check(actor == null && undecided.isEmpty() && !finished)
         // The dealer does not draw when every hand is already won or lost.
         val contested = players.any { player -> player.hands.any { it.total <= 21 && !it.isBlackjack } }
         when {
@@ -167,6 +201,7 @@ class BlackjackRound(bets: List<Bet>, deck: List<Card>) {
         val dealerTotal = BlackjackHand.total(dealer)
         val dealerBlackjack = BlackjackHand.isBlackjack(dealer)
         for (player in players) {
+            player.net = player.insuranceNet ?: 0
             for (hand in player.hands) {
                 val result = when {
                     hand.total > 21 -> BlackjackResult.BUST
@@ -232,6 +267,9 @@ object BlackjackStrategy {
             else -> BlackjackAction.HIT
         }
     }
+
+    /** An insurance costs more than it returns on average, so only the weakest bots sometimes take one. */
+    fun insures(level: BotLevel, random: Random) = level == BotLevel.EASY && random.nextDouble() < 0.4
 
     /** The play of a bot. Weaker ones often just imitate the dealer. */
     fun choose(round: BlackjackRound, level: BotLevel, random: Random): BlackjackAction {

@@ -103,6 +103,39 @@ class BlackjackTest {
         assertFailsWith<IllegalMoveException> { round.act("b", HIT) }
     }
 
+    @Test
+    fun insurancePaysTwoToOneAgainstABlackjack() {
+        fun net(cards: String, accept: Boolean, bet: Int = 100) = round(cards, bet).also {
+            assertEquals(setOf("a"), it.insuring)
+            assertEquals(null, it.actor)
+            assertFailsWith<IllegalMoveException> { it.act("a", STAND) }
+            it.answerInsurance("a", accept)
+        }
+        assertEquals(0, net("Th As 9d Kc", true).finish().net)
+        assertEquals(-100, net("Th As 9d Kc", false).finish().net)
+        assertEquals(-1, net("Th As 9d Kc", true, bet = 15).finish().net) // An insurance of 7.
+        assertEquals(100, net("Ah As Kd Kc", true).finish().net, "a tie, and the insurance")
+        assertEquals(100, net("Ah As Kd 9c", true).finish().net, "a blackjack, less the insurance")
+        val lost = net("Th As 9d 7c", true)
+        assertEquals(-50, lost.players[0].insuranceNet)
+        lost.act("a", STAND)
+        assertEquals(50, lost.finish().net) // 19 against 18.
+    }
+
+    @Test
+    fun insuranceIsOnlyOfferedWhenItMakesSense() {
+        assertTrue(round("Th Ks 9d Ac").insuring.isEmpty(), "the ace is hidden")
+        assertTrue(round("Th As 9d 7c", bet = 100, stack = 149).insuring.isEmpty(), "not enough chips")
+        assertTrue(round("Th As 9d 7c", bet = 1).insuring.isEmpty(), "half a chip")
+        // An insurance leaves fewer chips to double with.
+        val round = round("6h As 5d 7c", bet = 100, stack = 220)
+        round.answerInsurance("a", true)
+        assertEquals(setOf(HIT, STAND), round.legalActions())
+        val leaving = round("Th As 9d 7c")
+        leaving.standAll("a")
+        assertEquals(100, leaving.finish().net)
+    }
+
     /** With these rules, the best strategy is known to lose about 0.4 % of the initial bet. */
     @Test
     fun houseEdgeIsRealistic() {
@@ -116,6 +149,7 @@ class BlackjackTest {
                 shoe[i] = shoe[j].also { shoe[j] = shoe[i] }
             }
             val round = BlackjackRound(listOf(Bet("a", 2, 1000)), shoe.take(40))
+            if (round.insuring.isNotEmpty()) round.answerInsurance("a", false)
             while (round.actor != null) {
                 round.act("a", BlackjackStrategy.best(round.currentHand!!, round.dealer[0], round.legalActions()))
             }

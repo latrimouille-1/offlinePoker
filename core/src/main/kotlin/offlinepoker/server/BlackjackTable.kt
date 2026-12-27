@@ -36,11 +36,36 @@ class BlackjackTable(casino: TableContext, private val newShoe: () -> List<Card>
     }
 
     override fun act(member: Member, params: Params) {
+        val insure = when (params("type")) {
+            "INSURE" -> true
+            "NO_INSURANCE" -> false
+            else -> null
+        }
+        if (insure != null) {
+            answerInsurance(listOf(member.id)) { insure }
+            return
+        }
         val action = BlackjackAction.entries.firstOrNull { it.name == params("type") } ?: throw GameException("ILLEGAL_MOVE")
         play(member.id, action)
     }
 
-    override fun skipTurn() = play(round?.actor?.id ?: throw GameException("WRONG_PHASE"), BlackjackAction.STAND)
+    override fun skipTurn() {
+        val insuring = round?.insuring.orEmpty()
+        if (insuring.isNotEmpty()) answerInsurance(insuring.toList()) { false }
+        else play(round?.actor?.id ?: throw GameException("WRONG_PHASE"), BlackjackAction.STAND)
+    }
+
+    private fun answerInsurance(playerIds: List<String>, accept: () -> Boolean) {
+        val round = round
+        if (phase != Phase.PLAYING || round == null) throw GameException("WRONG_PHASE")
+        legally { playerIds.forEach { round.answerInsurance(it, accept()) } }
+        // Everyone answers at the same time: one answer must not outdate the others.
+        if (round.insuring.isEmpty()) {
+            planNextStep(STEP_DELAY_MS)
+            casino.newTurn()
+        }
+        casino.changed()
+    }
 
     override fun leave(member: Member) {
         if (phase == Phase.PLAYING) {
@@ -55,7 +80,14 @@ class BlackjackTable(casino: TableContext, private val newShoe: () -> List<Card>
         val round = round ?: return null
         val actor = round.actor
         if (casino.now() < nextStepAt) return null
-        if (actor == null) {
+        if (round.insuring.isNotEmpty()) {
+            // Those who are away are not waited for.
+            val (bots, others) = casino.members.filter { it.id in round.insuring }.partition { it.isBot }
+            val away = others.filter { !it.shownConnected }
+            if (bots.isNotEmpty()) {
+                answerInsurance(bots.map { it.id }) { BlackjackStrategy.insures(casino.settings.botLevel, casino.random) }
+            } else if (away.isNotEmpty()) answerInsurance(away.map { it.id }) { false }
+        } else if (actor == null) {
             round.advanceDealer()
             if (round.finished) settle(round.players.associate { it.id to it.net.toLong() })
             else {
@@ -91,6 +123,10 @@ class BlackjackTable(casino: TableContext, private val newShoe: () -> List<Card>
             "dealerTotal" to BlackjackHand.total(visible),
             "dealerRevealed" to (round?.dealerRevealed ?: false),
             "dealerBlackjack" to BlackjackHand.isBlackjack(visible),
+            "insuring" to round?.insuring.orEmpty().toList(),
+            // The price of the insurance offered to this player, if any.
+            "insuranceOffer" to round?.players?.firstOrNull { it.id == viewer?.id && it.id in round.insuring }
+                ?.let(round::insuranceCost),
             "actions" to round?.takeIf { viewer != null && it.actor?.id == viewer.id }?.legalActions(),
         )
     }
@@ -101,8 +137,10 @@ class BlackjackTable(casino: TableContext, private val newShoe: () -> List<Card>
         return common + mapOf(
             // Doubling and splitting add to the initial bet.
             "wager" to seat.totalBet,
-            "stack" to if (phase == Phase.RESULT) member.stack else member.stack - seat.totalBet,
+            "stack" to if (phase == Phase.RESULT) member.stack else seat.chipsLeft,
             "net" to if (phase == Phase.RESULT) seat.net else null,
+            "insurance" to seat.insurance,
+            "insuranceNet" to seat.insuranceNet,
             "hands" to seat.hands.map { hand ->
                 mapOf(
                     "cards" to hand.cards.map { it.toString() },
