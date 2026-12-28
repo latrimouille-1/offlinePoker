@@ -168,6 +168,7 @@ function renderHall() {
     el('li', { className: player.connected ? '' : 'away' },
       el('span', {}, displayName(player), player.rebuys > 0 && el('span', { className: 'hint' }, ` · ${T.rebuys(player.rebuys)}`)),
       el('span', {}, `${T.number(player.stack)} `, gainNode(gain(player))))));
+  $('hall-stats').hidden = !state.tarotStarted;
   $('hall-rebuy').replaceChildren(...(state.canRebuy ? [rebuyButton()] : []));
 }
 
@@ -407,6 +408,7 @@ function setLanguage(code) {
   document.documentElement.lang = code;
   document.title = T.title;
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = T[node.dataset.text];
+  for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', T[node.dataset.label]);
   for (const node of document.querySelectorAll('.open-help')) node.setAttribute('aria-label', T.helpLabel);
   $('offline').textContent = T.connectionLost;
   fillSelect('double-every', [0, 5, 10, 20].map((hands) => [hands, T.doubleOption(hands)]), 0);
@@ -470,6 +472,8 @@ for (const node of document.querySelectorAll('.open-help')) {
   node.onclick = () => openSheet(state.game, false);
 }
 $('close-sheet').onclick = closeSheet;
+for (const node of document.querySelectorAll('.open-stats')) node.onclick = () => openStatistics();
+$('close-stats').onclick = () => { $('stats').hidden = true; };
 $('game-options').onsubmit = (event) => {
   event.preventDefault();
   const selects = $(GAME_OPTIONS[sheetGame]).querySelectorAll('select');

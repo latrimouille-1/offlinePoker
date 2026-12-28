@@ -97,6 +97,36 @@ class TarotTableTest {
     }
 
     @Test
+    fun statisticsTellTheStoryOfEachDeal() {
+        val tokens = listOf("Ana", "Bob").map(casino::join)
+        casino.openCasino(settings)
+        fun sheet() = casino.tarotStatistics().getValue("players") as List<Map<String, Any?>>
+        fun deals() = casino.tarotStatistics().getValue("deals") as List<Map<String, Any?>>
+        for (size in listOf(3, 5)) {
+            open(size)
+            repeat(4) {
+                playDeal(tokens)
+                casino.next(tokens[0])
+            }
+            casino.backToHall()
+        }
+        assertEquals(8, deals().size)
+        val totals = IntArray(sheet().size)
+        for (deal in deals()) {
+            val played = deal["players"] as List<Int>
+            val points = deal["points"] as List<Int>
+            assertEquals(0, points.sum())
+            assertTrue(deal["taker"] in played && deal["bid"] != offlinepoker.engine.TarotBid.PASS)
+            assertTrue(deal["partner"] == null || deal["partner"] in played)
+            played.zip(points).forEach { (player, gain) -> totals[player] += gain }
+        }
+        assertEquals(sheet().map { it["points"] }, totals.toList())
+
+        casino.openTable(GameType.TAROT, mapOf("tarotReset" to "1")::get)
+        assertEquals(0, deals().size)
+    }
+
+    @Test
     fun thoseWhoLeaveStayOnTheSheet() {
         val tokens = listOf("Ana", "Bob").map(casino::join)
         casino.openCasino(settings)

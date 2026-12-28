@@ -64,6 +64,7 @@
       <h2 data-text="wallets"></h2>
       <ul id="hall-players" class="player-list"></ul>
       <div id="hall-rebuy" class="stack"></div>
+      <button id="hall-stats" class="open-stats" data-text="tarotStatistics" hidden></button>
     </section>
   </main>
 
@@ -151,6 +152,7 @@
   <main id="tarot-screen" class="screen game-screen" hidden>
     <header class="top">
       <span id="tr-info"></span>
+      <button class="small open-stats" data-label="statistics">📈</button>
       <button class="small open-help"></button>
       <button class="small open-menu" data-text="menu"></button>
     </header>
@@ -212,6 +214,14 @@
     </div>
   </div>
 
+  <div id="stats" class="overlay" hidden>
+    <div class="sheet form-screen">
+      <button id="close-stats" data-text="close"></button>
+      <h1 data-text="statistics"></h1>
+      <div id="stats-body" class="stack"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="alert" hidden></div>
 
   <script src="vendor/qrcode.js"></script>
@@ -227,7 +237,9 @@
   <script src="sicbo.js"></script>
   <script src="horses.js"></script>
   <script src="perudo.js"></script>
+  <script src="tarot-cards.js"></script>
   <script src="tarot.js"></script>
+  <script src="tarot-stats.js"></script>
   <script>startApp();</script>
 </body>
 </html>

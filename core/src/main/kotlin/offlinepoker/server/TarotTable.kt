@@ -9,34 +9,6 @@ import offlinepoker.engine.TarotDeal
 import offlinepoker.engine.TarotDeal.Phase
 
 /**
- * The points of everyone who has played tarot. They have nothing to do with chips, may be negative, and
- * always add up to zero: those who leave the casino stay on the sheet, and find their points again if
- * they come back under the same name.
- */
-class TarotSheet {
-    class Line(val name: String, val botNumber: Int?, var points: Int = 0)
-
-    private val lines = linkedMapOf<Pair<String, Int?>, Line>()
-    val isBlank get() = lines.isEmpty()
-
-    fun points(member: Member) = lines[key(member)]?.points ?: 0
-
-    fun add(member: Member, points: Int) {
-        lines.getOrPut(key(member)) { Line(member.name, member.botNumber) }.points += points
-    }
-
-    /** The lines of those who are not among [members]. */
-    fun others(members: List<Member>): List<Line> {
-        val present = members.map(::key).toSet()
-        return lines.filterKeys { it !in present }.values.toList()
-    }
-
-    fun clear() = lines.clear()
-
-    private fun key(member: Member) = member.name.lowercase() to member.botNumber
-}
-
-/**
  * French tarot for a chosen number of players. Bots join when there are not enough people, and people
  * take turns when there are too many. Chips are not used.
  */
@@ -183,7 +155,7 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
 
     private fun settle() {
         val points = seats.indices.associate { seats[it] to deal.points(it) }
-        for (member in casino.members) points[member.id]?.let { sheet.add(member, it) }
+        sheet.add(deal, seats.map { id -> casino.members.first { it.id == id } })
         nets = points
         removeLeavers()
     }

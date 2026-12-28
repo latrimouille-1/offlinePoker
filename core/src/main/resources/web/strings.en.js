@@ -112,13 +112,32 @@ LANGUAGES.en = (() => {
     tarotScore: (score) => `Score: ${score > 0 ? '+' : '−'}${n(Math.abs(score))}`,
     nextDeal: 'Next deal',
     nextDealWait: 'You will play in a later deal.',
-    tarotRank: { 11: 'J', 12: 'Kn', 13: 'Q', 14: 'K' },
+    tarotRank: { 11: 'J', 12: 'C', 13: 'Q', 14: 'K' },
     tarotCard: (suit, rank) => {
       if (suit === 'x') return 'the Excuse';
       if (suit === 't') return `trump ${rank}`;
-      const name = { 1: 'ace', 11: 'jack', 12: 'knight', 13: 'queen', 14: 'king' }[rank] || rank;
+      const name = { 1: 'ace', 11: 'jack', 12: 'cavalier', 13: 'queen', 14: 'king' }[rank] || rank;
       return `${name} of ${{ s: 'spades', h: 'hearts', c: 'clubs', d: 'diamonds' }[suit]}`;
     },
+    statistics: 'Statistics',
+    tarotStatistics: 'Tarot statistics',
+    noStatistics: 'The statistics will appear after the first tarot deal.',
+    statsScores: 'Scores, deal by deal',
+    statsAfter: (deal) => (deal ? `After deal ${deal}` : 'At the start'),
+    statsHint: 'Slide your finger along the chart to go back in time.',
+    statsBids: 'Contracts taken',
+    statsResults: 'Results',
+    statsExtras: 'And also',
+    statsDeals: 'All deals',
+    statsColumns: {
+      name: 'Player', PETITE: 'P', GARDE: 'G', GARDE_SANS: 'GS', GARDE_CONTRE: 'GC', taken: 'Total', made: 'Made',
+      played: 'Deals', positive: 'Won', best: 'Best', worst: 'Worst', average: 'Avg.',
+      partner: 'Partner', handfuls: 'Poignées', miseres: 'Misères',
+    },
+    statsBidsNote: 'P: petite, G: garde, GS: garde sans, GC: garde contre. Made: share of these contracts that succeeded.',
+    statsResultsNote: 'Won: deals that ended with more points than before. Best, worst and average: points in one deal.',
+    statsPetit: (count) => `Petit won in the last trick: ${count}`,
+    statsSlams: (count) => `Slams: ${count}`,
     goOn: 'Continue',
     newGame: 'New game',
     play: 'Play',
@@ -263,11 +282,11 @@ LANGUAGES.en = (() => {
           'One player, the taker, plays against the others, and has to win enough points in tricks to make the contract.',
           'With 5 players, the taker calls a king: whoever holds it becomes their partner, in secret until the card is played.'],
         ['The cards',
-          'There are four suits of 14 cards: 1 to 10, jack (J), knight (Kn), queen (Q), king (K).',
+          'There are four suits of 14 cards: 1 to 10, jack (J), cavalier (C), queen (Q), king (K).',
           'The 21 trumps beat every suit. The highest is the 21.',
           'The Excuse (★) can be played at any time. It never wins the trick, but stays with its side. Beware: in the last trick, it goes to the opponents.',
           'The three oudlers are trump 1 (the petit), trump 21 and the Excuse.'],
-        ['Card points', ['Oudler or king', '4.5'], ['Queen', '3.5'], ['Knight', '2.5'], ['Jack', '1.5'], ['All others', '0.5']],
+        ['Card points', ['Oudler or king', '4.5'], ['Queen', '3.5'], ['Cavalier', '2.5'], ['Jack', '1.5'], ['All others', '0.5']],
         ['Points needed', ['No oudler', '56'], ['1 oudler', '51'], ['2 oudlers', '41'], ['3 oudlers', '36']],
         ['Bidding',
           'Everyone speaks once: pass, or bid higher than the others.',

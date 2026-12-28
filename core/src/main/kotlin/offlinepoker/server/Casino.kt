@@ -215,6 +215,8 @@ class Casino(
 
     // ---- State ----
 
+    fun tarotStatistics(): Map<String, Any?> = synchronized(lock) { tarotSheet.describe() }
+
     /** Waits until the state differs from [since] or [timeoutMs] elapses, then describes it. */
     fun awaitState(token: String?, hostKey: String?, since: Long, timeoutMs: Long): Map<String, Any?> =
         synchronized(lock) {

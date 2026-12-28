@@ -290,8 +290,11 @@ input, select {
   background: var(--card); color: var(--ink); font-size: 1.05rem; font-weight: 700; line-height: 1.1;
 }
 .tarot-card.red { color: var(--red); }
-.tarot-card.trump { background: #d9e6f7; color: #174a86; }
-.tarot-card.bout { background: var(--gold); color: var(--ink); }
+.tarot-card.trump, .tarot-card.bout { color: #1d2f5c; }
+.tarot-card.bout { background: #fff0c2; border-color: var(--gold); box-shadow: inset 0 0 0 1px #c8942a; }
+.trump-picture, .trump-picture svg { display: block; width: 100%; height: 100%; }
+.trump-picture text { fill: currentColor; font: 700 16.5px Georgia, 'Noto Serif', 'Times New Roman', serif; }
+.trump-picture .frame { fill: none; stroke: #1d2f5c; stroke-width: .8; }
 .tarot-card:disabled { opacity: .45; }
 .tarot-card.chosen { transform: translateY(-5px); outline: 3px solid var(--gold); }
 .tr-trick { display: flex; justify-content: center; gap: 8px; min-height: 84px; }
@@ -379,3 +382,29 @@ input, select {
   position: sticky; top: 0; z-index: 2; padding: 8px 12px;
   background: var(--red); color: #fff; text-align: center; font-size: .9rem;
 }
+
+/* Statistics */
+#stats-body { grid-template-columns: minmax(0, 1fr); }
+.viz { padding: 12px 10px; border-radius: 12px; background: var(--felt-dark); }
+.viz h2 { margin-bottom: 2px; }
+.viz svg { display: block; width: 100%; height: auto; margin: 6px 0; touch-action: pan-y; cursor: crosshair; }
+.viz text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.viz text.end { fill: var(--text); font-weight: 600; }
+.viz .grid { stroke: #1e4a44; stroke-width: 1; }
+.viz .zero { stroke: #5f857e; stroke-width: 1; }
+.viz .cross { stroke: var(--muted); stroke-width: 1; }
+.viz .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.viz .dot { stroke: var(--felt-dark); stroke-width: 2; }
+.stats-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+.stats-legend li { display: flex; align-items: center; gap: 6px; font-size: .88rem; }
+.stats-legend .key { flex: none; width: 14px; height: 3px; border-radius: 2px; }
+.stats-legend .who, .deal-row .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats-legend strong, .stats-table td { font-variant-numeric: tabular-nums; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: .85rem; table-layout: auto; }
+.stats-table th { color: var(--muted); font-size: .76rem; font-weight: 600; }
+.stats-table th, .stats-table td { padding: 5px 3px; border-bottom: 1px solid #1e4a44; text-align: right; white-space: nowrap; }
+.stats-table th:first-child, .stats-table td:first-child { max-width: 96px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.stats-table td:first-child { max-width: 90px; }
+.deal-row { padding: 8px 0; border-bottom: 1px solid #1e4a44; font-size: .88rem; }
+.deal-row .head { display: flex; gap: 8px; }
+.deal-row .head .who { white-space: normal; }

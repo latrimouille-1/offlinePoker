@@ -18,9 +18,9 @@ const tarotName = (code) => T.tarotCard(code[0], Number(code.slice(1)));
 function tarotCard(code, tag = 'span', props = {}) {
   const [suit, rank] = [code[0], Number(code.slice(1))];
   const symbol = { s: '♠', h: '♥', c: '♣', d: '♦' }[suit];
-  const node = el(tag, props,
-    el('span', {}, suit === 'x' ? '★' : T.tarotRank[symbol && rank] || String(rank)),
-    symbol && el('span', {}, `${symbol}\uFE0E`));
+  const node = symbol
+    ? el(tag, props, el('span', {}, T.tarotRank[rank] || String(rank)), el('span', {}, `${symbol}\uFE0E`))
+    : el(tag, props, trumpPicture(code));
   node.classList.add('tarot-card');
   if ('hd'.includes(suit)) node.classList.add('red');
   if (!symbol) node.classList.add(BOUTS.includes(code) ? 'bout' : 'trump');
@@ -53,6 +53,7 @@ GAMES.TAROT = () => {
   renderTarotHand();
   renderTarotControls();
   renderDeclarations();
+  if (state.phase === 'RESULT') refreshStatistics();
 };
 
 function tarotStatus(player) {
@@ -198,7 +199,7 @@ function renderTarotControls() {
       button(cards.length ? T.playCard(tarotName(cards[0])) : T.play,
         () => tarotAct({ type: 'PLAY', card: cards[0] }), 'primary', !cards.length)));
   } else if (phase === 'RESULT') {
-    box.replaceChildren(row(button(T.nextDeal, () => send('next'), 'primary')));
+    box.replaceChildren(row(button(T.statistics, openStatistics), button(T.nextDeal, () => send('next'), 'primary')));
   } else {
     const actor = state.players.find((player) => player.id === state.actor);
     box.replaceChildren(row(
