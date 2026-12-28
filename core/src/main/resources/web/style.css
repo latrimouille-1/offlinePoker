@@ -274,6 +274,40 @@ input, select {
 .counter strong { min-width: 34px; font-size: 1.4rem; text-align: center; }
 .counter .primary { flex: 1; min-width: 0; white-space: nowrap; }
 
+/* Tarot */
+/* Whatever is shown in the middle, the hand and the buttons stay on the screen. */
+#tarot-screen .opponents { flex-shrink: 0; }
+#tr-middle { flex: 1 1 0; min-height: 0; overflow-y: auto; justify-content: safe center; }
+.trump-line { font-size: .85rem; text-align: center; }
+.trump-line strong { color: #a9c9ee; word-spacing: .2em; }
+.tr-me { flex-shrink: 0; padding: 6px; border: 2px solid transparent; border-radius: 12px; background: var(--felt-dark); }
+.tr-me.acting { border-color: var(--gold); }
+.tr-name { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: .85rem; }
+.tr-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.tarot-card {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 50px; min-height: 0; padding: 0; border: 1px solid #b9b39d; border-radius: 5px;
+  background: var(--card); color: var(--ink); font-size: 1.05rem; font-weight: 700; line-height: 1.1;
+}
+.tarot-card.red { color: var(--red); }
+.tarot-card.trump { background: #d9e6f7; color: #174a86; }
+.tarot-card.bout { background: var(--gold); color: var(--ink); }
+.tarot-card:disabled { opacity: .45; }
+.tarot-card.chosen { transform: translateY(-5px); outline: 3px solid var(--gold); }
+.tr-trick { display: flex; justify-content: center; gap: 8px; min-height: 84px; }
+.tr-trick > div { width: 56px; text-align: center; font-size: .72rem; }
+.tr-trick .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-trick .tarot-card { width: 46px; height: 62px; font-size: 1.3rem; }
+.tr-trick .winning { color: var(--gold); font-weight: 700; }
+.tr-trick .winning .tarot-card { outline: 3px solid var(--gold); }
+.tr-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; }
+.tr-row .tarot-card { width: 30px; height: 40px; font-size: .9rem; }
+.tr-contract { font-weight: 600; text-align: center; }
+.tag-taker { color: var(--gold); font-weight: 700; }
+.tr-bids { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.tr-bids button { grid-column: span 2; min-height: 46px; padding: 4px; font-size: .92rem; }
+.tr-bids button:nth-child(n+4) { grid-column: span 3; }
+
 /* Help */
 #help-text { gap: 20px; }
 #help-text ul { display: grid; gap: 8px; }
@@ -308,6 +342,12 @@ input, select {
   .sic_bo { gap: 3px; }
   .sic_bo .hint { line-height: 1.2; }
   .counter button { font-size: 1.05rem; }
+  .tarot-card { width: 34px; height: 45px; font-size: .98rem; }
+  .tr-me { padding: 4px; }
+  .tr-row .tarot-card { height: 36px; }
+  .tr-trick { min-height: 72px; }
+  .tr-trick .tarot-card { width: 40px; height: 52px; font-size: 1.1rem; }
+  .tr-bids button { min-height: 42px; }
   .faces button, .counter button { min-height: 42px; }
   .raising .opponents { display: none; }
 }

@@ -6,7 +6,7 @@ import offlinepoker.engine.IllegalMoveException
 /** A refused request. The browser translates [code] into a message for the player. */
 class GameException(val code: String) : Exception(code)
 
-enum class GameType { POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO }
+enum class GameType { POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO, TAROT }
 
 /** Someone in the casino. */
 class Member(
@@ -24,7 +24,7 @@ class Member(
     var pendingPolls = 0
     var shownConnected = true
 
-    /** Set for someone who left in the middle of a poker hand, and stays seated until its end. */
+    /** Set for someone who left in the middle of a hand of poker or tarot, and stays seated until its end. */
     var removed = false
     val isBot get() = bot != null
 
@@ -47,6 +47,9 @@ interface TableContext {
     /** Outdates the taps made on the previous state of the game. To be called before [changed]. */
     fun newTurn()
     fun removeSeat(member: Member)
+
+    /** Seats one more bot, or returns false if the casino is full. */
+    fun addBot(): Boolean
 }
 
 typealias Params = (String) -> String?

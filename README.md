@@ -1,6 +1,6 @@
 # Offline Casino
 
-Seven games for up to 8 players: poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing and perudo. Everyone sits around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
+Eight games for up to 8 players: poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing, perudo and French tarot. Everyone sits around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
 
 One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. Each player chooses French or English on their own phone.
 
@@ -36,6 +36,7 @@ Each game has a help page, behind its *?* button.
 - **Sic bo:** the usual bets on three dice, except those on combinations of two numbers.
 - **Horse racing:** six horses whose strength changes with each race. The odds follow their real chances, less 5 %.
 - **Perudo:** ones are wild, except in palifico rounds. As a house rule, a bid can never go down to a lower number, except to ones. Everyone pays five times the minimum bet, and the last player with dice wins it all.
+- **French tarot:** for 3, 4 or 5 players, with a called king with 5. Bots fill the empty seats, and people take turns when there are more of them than seats. Everyone bids once: petite, garde, garde sans or garde contre the dog. Handfuls, the petit in the last trick and slams (200 points) are counted, but a slam cannot be announced in advance. A petit without any other trump cancels the deal. One point is worth a tenth of the minimum bet.
 - **Roulette:** a single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the other bets 1 to 1.
 
 ## Security

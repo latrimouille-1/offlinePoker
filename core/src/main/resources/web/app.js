@@ -113,7 +113,7 @@ const displayName = (player) => (player.id === state.you ? `${player.name} (${T.
 
 /** What each game draws, filled by its own file. */
 const GAMES = {};
-const GAME_ORDER = ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES', 'PERUDO'];
+const GAME_ORDER = ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES', 'PERUDO', 'TAROT'];
 
 /** The games played on the shared betting screen of betting.js. */
 const SPOT_GAMES = {};
@@ -173,7 +173,7 @@ function renderHall() {
 // ---- Help and options of a game ----
 
 /** Options that only concern one game, asked for when the host picks it. */
-const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options' };
+const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options', TAROT: 'tarot-options' };
 let sheetGame = null;
 let sheetPlace = null;
 
@@ -192,6 +192,9 @@ function openSheet(game, withOptions) {
   sheetGame = game;
   sheetPlace = [...document.querySelectorAll('main')].find((node) => !node.hidden).id.replace('-screen', '');
   $('game-options').hidden = !withOptions;
+  // As many seats as there are people, whenever possible.
+  const people = state.players.filter((player) => player.bot === null).length;
+  if (withOptions) $('tarot-players').value = people < 3 ? 4 : Math.min(people, 5);
   for (const id of Object.values(GAME_OPTIONS)) $(id).hidden = id !== GAME_OPTIONS[game];
   renderSheet();
   $('game-sheet').hidden = false;
@@ -256,7 +259,7 @@ function renderMenu() {
     state.game && el('button', {
       textContent: T.backToHall,
       onclick: () => {
-        const idle = !['PLAYING', 'REVEAL'].includes(state.phase);
+        const idle = ['BETTING', 'HAND_OVER', 'GAME_OVER', 'RESULT'].includes(state.phase);
         if (idle || confirm(T.confirmHall)) send('host/hall').then((ok) => { if (ok) $('menu').hidden = true; });
       },
     }),
@@ -404,6 +407,7 @@ function setLanguage(code) {
   $('offline').textContent = T.connectionLost;
   fillSelect('double-every', [0, 5, 10, 20].map((hands) => [hands, T.doubleOption(hands)]), 0);
   fillSelect('bot-level', Object.entries(T.botLevels), 'NORMAL');
+  fillSelect('tarot-players', [3, 4, 5].map((count) => [count, String(count)]), 4);
   fillSelect('perudo-dice', [1, 2, 3, 4, 5, 6].map((count) => [count, String(count)]), 5);
   for (const box of document.querySelectorAll('.languages')) {
     box.setAttribute('role', 'group');
@@ -463,7 +467,8 @@ for (const node of document.querySelectorAll('.open-help')) {
 $('close-sheet').onclick = closeSheet;
 $('game-options').onsubmit = (event) => {
   event.preventDefault();
-  const options = sheetGame === 'POKER' ? { doubleBlindsEvery: $('double-every').value } : { perudoDice: $('perudo-dice').value };
+  const selects = $(GAME_OPTIONS[sheetGame]).querySelectorAll('select');
+  const options = Object.fromEntries([...selects].map((select) => [select.name, select.value]));
   send('host/table', { game: sheetGame, ...options });
 };
 $('close-menu').onclick = () => { $('menu').hidden = true; };

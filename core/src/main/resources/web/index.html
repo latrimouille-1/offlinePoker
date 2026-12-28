@@ -148,6 +148,18 @@
     </section>
   </main>
 
+  <main id="tarot-screen" class="screen game-screen" hidden>
+    <header class="top">
+      <span id="tr-info"></span>
+      <button class="small open-help"></button>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <ul id="tr-opponents" class="opponents"></ul>
+    <section id="tr-middle" class="middle"></section>
+    <section id="tr-me" class="tr-me"></section>
+    <section id="tr-controls" class="controls"></section>
+  </main>
+
   <div id="menu" class="overlay" hidden>
     <div class="sheet form-screen">
       <button id="close-menu" data-text="close"></button>
@@ -168,12 +180,19 @@
           <p id="blinds-note"></p>
           <div class="field">
             <label for="double-every" data-text="doubleEvery"></label>
-            <select id="double-every"></select>
+            <select id="double-every" name="doubleBlindsEvery"></select>
           </div>
         </div>
         <div id="perudo-options" class="field">
           <label for="perudo-dice" data-text="dicePerPlayer"></label>
-          <select id="perudo-dice"></select>
+          <select id="perudo-dice" name="perudoDice"></select>
+        </div>
+        <div id="tarot-options" class="stack">
+          <div class="field">
+            <label for="tarot-players" data-text="playersAtTable"></label>
+            <select id="tarot-players" name="tarotPlayers"></select>
+          </div>
+          <p class="hint" data-text="tarotSeatsNote"></p>
         </div>
         <button class="primary" data-text="play"></button>
       </form>
@@ -196,6 +215,7 @@
   <script src="sicbo.js"></script>
   <script src="horses.js"></script>
   <script src="perudo.js"></script>
+  <script src="tarot.js"></script>
   <script>startApp();</script>
 </body>
 </html>

@@ -174,7 +174,7 @@ class CasinoTest {
         val ana = house.join("Ana")
         house.addBots(7)
         house.openCasino(Settings())
-        for (game in GameType.entries - GameType.POKER - GameType.PERUDO) {
+        for (game in GameType.entries - GameType.POKER - GameType.PERUDO - GameType.TAROT) {
             house.openTable(game)
             var rounds = 0
             var steps = 0

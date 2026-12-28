@@ -4,6 +4,7 @@ import offlinepoker.engine.BlackjackRound
 import offlinepoker.engine.Bot
 import offlinepoker.engine.BotLevel
 import offlinepoker.engine.Card
+import offlinepoker.engine.Tarot
 import java.security.SecureRandom
 
 data class Settings(
@@ -15,6 +16,7 @@ data class Settings(
     val rebuysAllowed: Boolean = true,
     /** Dice of each player at the start of a game of perudo. */
     val perudoDice: Int = 5,
+    val tarotPlayers: Int = 4,
     val botLevel: BotLevel = BotLevel.NORMAL,
 )
 
@@ -34,6 +36,7 @@ class Casino(
     private val newShoe: () -> List<Card> = { BlackjackRound.shoe().shuffled(SecureRandom()) },
     private val spin: () -> Int = { SecureRandom().nextInt(37) },
     private val rollDie: () -> Int = { SecureRandom().nextInt(6) + 1 },
+    private val newTarotDeck: () -> List<Int> = { Tarot.deck.shuffled(SecureRandom()) },
 ) {
     private val lock = Object()
     private val members = mutableListOf<Member>()
@@ -62,6 +65,8 @@ class Casino(
         override fun removeSeat(member: Member) {
             this@Casino.members.remove(member)
         }
+
+        override fun addBot() = this@Casino.addBot()
     }
 
     fun isHost(key: String?) = key == hostKey
@@ -127,13 +132,7 @@ class Casino(
     /** Seats up to [count] computer players, as long as there are free seats. */
     fun addBots(count: Int) = synchronized(lock) {
         if (members.size >= MAX_PLAYERS) throw GameException("TABLE_FULL")
-        repeat(minOf(count, MAX_PLAYERS - members.size)) {
-            val number = (0 until MAX_PLAYERS).first { number -> members.none { it.botNumber == number } }
-            members += Member(
-                "p${nextMemberId++}", newToken(), "bot-$number", settings.startingStack, clock(),
-                number, Bot(aggression = context.random.nextDouble()),
-            )
-        }
+        repeat(count.coerceAtMost(MAX_PLAYERS)) { addBot() }
         changed()
     }
 
@@ -160,6 +159,7 @@ class Casino(
         settings = settings.copy(
             doubleBlindsEvery = option("doubleBlindsEvery", settings.doubleBlindsEvery, 0..1000),
             perudoDice = option("perudoDice", settings.perudoDice, 1..6),
+            tarotPlayers = option("tarotPlayers", settings.tarotPlayers, 3..5),
         )
         table = when (newGame) {
             GameType.POKER -> {
@@ -171,6 +171,7 @@ class Casino(
             GameType.BACCARAT -> BaccaratTable(context, newShoe)
             GameType.SIC_BO -> SicBoTable(context, rollDie)
             GameType.HORSES -> HorseTable(context)
+            GameType.TAROT -> TarotTable(context, newTarotDeck)
             GameType.PERUDO -> {
                 if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")
                 PerudoTable(context, rollDie)
@@ -248,6 +249,16 @@ class Casino(
     }
 
     // ---- Internals, called with the lock held ----
+
+    private fun addBot(): Boolean {
+        if (members.size >= MAX_PLAYERS) return false
+        val number = (0 until MAX_PLAYERS).first { number -> members.none { it.botNumber == number } }
+        members += Member(
+            "p${nextMemberId++}", newToken(), "bot-$number", settings.startingStack, clock(),
+            number, Bot(aggression = context.random.nextDouble()),
+        )
+        return true
+    }
 
     private fun canRebuy(member: Member) =
         open && settings.rebuysAllowed && member.stack < (table?.minimumStack ?: settings.smallBlind)
