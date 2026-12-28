@@ -1,6 +1,7 @@
 package offlinepoker.server
 
 import offlinepoker.engine.BotLevel
+import offlinepoker.engine.Misere
 import offlinepoker.engine.Tarot
 import offlinepoker.engine.TarotBid
 import offlinepoker.engine.TarotBot
@@ -96,6 +97,7 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
                 "CALL" -> deal.call(seat, card())
                 "DISCARD" -> deal.discard(seat, params("cards").orEmpty().split(',').map { Tarot.parse(it) ?: -1 })
                 "HANDFUL" -> deal.showHandful(seat)
+                "MISERE" -> deal.declareMisere(seat, Misere.entries.firstOrNull { it.name == params("misere") } ?: throw GameException("ILLEGAL_MOVE"))
                 "PLAY" -> deal.play(seat, card())
                 else -> throw GameException("ILLEGAL_MOVE")
             }
@@ -159,6 +161,7 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
                 val shows = TarotBot.showsHandful(deal, seat)
                 fun() {
                     if (shows) deal.showHandful(seat)
+                    deal.possibleMiseres(seat).forEach { deal.declareMisere(seat, it) }
                     deal.play(seat, card)
                 }
             }
@@ -179,7 +182,7 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
     }
 
     private fun settle() {
-        val points = seats.indices.associate { seats[it] to deal.share(it) * deal.result!!.score }
+        val points = seats.indices.associate { seats[it] to deal.points(it) }
         for (member in casino.members) points[member.id]?.let { sheet.add(member, it) }
         nets = points
         removeLeavers()
@@ -231,6 +234,8 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
                 "discards" to deal.dogSize,
                 "cards" to if (deal.phase == Phase.PLAYING) codes(deal.legalCards(seat)) else null,
                 "handful" to deal.handfulSize(seat),
+                "handfulPoints" to deal.handfulPoints(deal.handfulSize(seat)),
+                "miseres" to deal.possibleMiseres(seat),
             ),
             "result" to deal.result?.takeIf { over }?.let {
                 mapOf(
@@ -251,6 +256,7 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
             "bid" to deal.bids[seat],
             "tricks" to deal.tricksWon[seat],
             "handful" to deal.handfuls[seat]?.map(Tarot::code),
+            "miseres" to deal.miseres[seat].toList(),
             "net" to nets?.get(member.id),
         )
     }

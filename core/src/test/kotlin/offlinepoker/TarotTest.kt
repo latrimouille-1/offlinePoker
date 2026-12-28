@@ -2,6 +2,7 @@ package offlinepoker
 
 import offlinepoker.engine.BotLevel
 import offlinepoker.engine.IllegalMoveException
+import offlinepoker.engine.Misere
 import offlinepoker.engine.Tarot
 import offlinepoker.engine.TarotBid
 import offlinepoker.engine.TarotBot
@@ -176,6 +177,41 @@ class TarotTest {
         withExcuse.bid(0, TarotBid.GARDE_CONTRE)
         withExcuse.showHandful(0)
         assertTrue(Tarot.EXCUSE in withExcuse.handfuls[0]!!)
+    }
+
+    @Test
+    fun poigneeStartsAtEightTrumpsWithFive() {
+        for ((trumps, size) in listOf(7 to 0, 8 to 8, 9 to 8, 10 to 10, 13 to 13)) {
+            val hand = (2..trumps + 1).joinToString(" ") { "t$it" } + (1..15 - trumps).joinToString("") { " s$it" }
+            val deal = deal(5, listOf(hand, "t1 x", "t20", "t21", "t19"))
+            deal.bid(0, TarotBid.GARDE_CONTRE)
+            deal.call(0, cards("h14")[0])
+            assertEquals(size, deal.handfulSize(0), "$trumps trumps")
+        }
+    }
+
+    @Test
+    fun miseres() {
+        val poor = "s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 h1 h2 h3 h4 h5"
+        val deal = deal(5, listOf("t2 t3 t4 t5", poor, "t1 t6", "t7", "x t8"))
+        deal.bid(0, TarotBid.GARDE_CONTRE)
+        deal.call(0, cards("d14")[0])
+        assertEquals(emptyList(), deal.possibleMiseres(1), "not before one's turn")
+        deal.play(0, cards("t2")[0])
+        assertEquals(listOf(Misere.TRUMPS, Misere.HEADS), deal.possibleMiseres(1))
+        deal.declareMisere(1, Misere.TRUMPS)
+        assertFailsWith<IllegalMoveException> { deal.declareMisere(1, Misere.TRUMPS) }
+        deal.declareMisere(1, Misere.HEADS)
+        deal.play(1, deal.legalCards(1)[0])
+        assertEquals(emptyList(), deal.possibleMiseres(2))
+        playOut(deal)
+        val score = deal.result!!.score
+        assertEquals(listOf(-20, 80, -20, -20, -20), (0..4).map { deal.points(it) - deal.share(it) * score })
+        assertEquals(0, (0..4).sumOf(deal::points))
+
+        assertFalse(Misere.TRUMPS.fits(cards("s1 x")))
+        assertTrue(Misere.HEADS.fits(cards("s1 s10 t2 t20")))
+        for (bad in listOf("s11", "h14", "x", "t1", "t21")) assertFalse(Misere.HEADS.fits(cards("s1 $bad")), bad)
     }
 
     // ---- Whole deals played by bots ----

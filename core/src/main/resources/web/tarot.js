@@ -5,6 +5,13 @@
 /** Cards touched but not played or discarded yet, for one turn. */
 let chosenCards = { turn: null, cards: [] };
 
+/** The turn when the player chose not to declare anything. */
+let undeclaredTurn = null;
+
+/** Before their first card, players with something to declare must say yes or no. */
+const mayDeclare = () => Boolean(state.actions && state.actions.cards && undeclaredTurn !== state.turn
+  && (state.actions.handful || state.actions.miseres.length));
+
 const BOUTS = ['t1', 't21', 'x'];
 const tarotName = (code) => T.tarotCard(code[0], Number(code.slice(1)));
 
@@ -45,6 +52,7 @@ GAMES.TAROT = () => {
   $('tr-middle').replaceChildren(...tarotMiddle());
   renderTarotHand();
   renderTarotControls();
+  renderDeclarations();
 };
 
 function tarotStatus(player) {
@@ -80,6 +88,8 @@ function contractLine() {
   return el('p', { className: 'tr-contract' }, parts.join(' · '));
 }
 
+const misereLine = (player) => T.titled(player.name) + `${player.miseres.map((misere) => T.miseres[misere]).join(' + ')}`;
+
 function tarotMiddle() {
   const line = (text, className = '') => el('p', { className }, text);
   const { phase, actions, result } = state;
@@ -101,6 +111,7 @@ function tarotMiddle() {
       line(T.tarotPoints(result.halfPoints / 2, result.target, result.oudlers)),
       result.petit !== 0 && line(T.petitAtTheEnd(result.petit > 0)),
       result.handfuls > 0 && line(T.handfulBonus(result.handfuls)),
+      ...state.players.filter((player) => player.miseres && player.miseres.length).map((player) => line(misereLine(player))),
       result.slam !== 0 && line(T.slam(result.slam > 0)),
       line(T.tarotScore(result.score)),
       mine !== null && line(T.tarotMine(mine), mine > 0 ? 'gain' : mine < 0 ? 'loss' : ''),
@@ -109,13 +120,15 @@ function tarotMiddle() {
     ].filter(Boolean);
   }
   const first = state.players.every((player) => !player.tricks);
+  const miseres = first ? state.players.filter((player) => player.miseres && player.miseres.length) : [];
   const handfuls = first ? state.players.filter((player) => player.handful) : [];
   const message = state.trickWinner ? (state.trickWinner === state.you ? T.trickTo(displayName(me())) : T.trickTo(nameOf(state.trickWinner)))
-    : actions ? T.chooseCard : waiting;
+    : mayDeclare() ? T.declareQuestion : actions ? T.chooseCard : waiting;
   return [
     contractLine(),
     state.secretPartner && line(T.secretPartner, 'gain'),
     first && state.asideTrumps.length > 0 && trumpLine(T.asideTrumps, state.asideTrumps),
+    ...miseres.map((player) => el('p', { className: 'trump-line' }, misereLine(player))),
     ...handfuls.map((player) => trumpLine(T.handfulOf(player.name), player.handful)),
     el('div', { className: 'tr-trick' }, ...state.trick.map(({ player, card: code }) =>
       el('div', { className: player === state.trickWinner ? 'winning' : '' },
@@ -127,7 +140,7 @@ function tarotMiddle() {
 function renderTarotHand() {
   const player = me();
   const { actions } = state;
-  const selectable = (actions && (actions.cards || actions.discardable)) || null;
+  const selectable = !mayDeclare() && (actions && (actions.cards || actions.discardable)) || null;
   $('tr-me').className = `tr-me${actions ? ' acting' : ''}`;
   $('tr-me').replaceChildren(
     el('div', { className: 'tr-name' },
@@ -145,7 +158,7 @@ function renderTarotHand() {
 
 function chooseTarotCard(code) {
   const { actions } = state;
-  if (!actions || !(actions.cards || actions.discardable)) return;
+  if (mayDeclare() || !actions || !(actions.cards || actions.discardable)) return;
   const { cards } = chosenCards;
   if (actions.cards) {
     // A second tap on the same card plays it.
@@ -178,9 +191,10 @@ function renderTarotControls() {
   } else if (actions && actions.discardable) {
     box.replaceChildren(row(button(T.discardButton(cards.length, actions.discards),
       () => tarotAct({ type: 'DISCARD', cards: cards.join(',') }), 'primary', cards.length !== actions.discards)));
+  } else if (mayDeclare()) {
+    box.replaceChildren();
   } else if (actions) {
     box.replaceChildren(row(
-      actions.handful > 0 && button(T.showHandful(actions.handful), () => tarotAct({ type: 'HANDFUL' })),
       button(cards.length ? T.playCard(tarotName(cards[0])) : T.play,
         () => tarotAct({ type: 'PLAY', card: cards[0] }), 'primary', !cards.length)));
   } else if (phase === 'RESULT') {
@@ -193,10 +207,38 @@ function renderTarotControls() {
   }
 }
 
+/** Asks in the middle of the screen, so that nobody forgets what they may declare. */
+function renderDeclarations() {
+  const { actions } = state;
+  $('tr-popup').hidden = !mayDeclare();
+  if (!mayDeclare()) return;
+  const button = (textContent, onclick, className = '') => el('button', { textContent, onclick, className });
+  const declare = (text, params) => button(text, () => {
+    $('tr-popup').hidden = true;
+    tarotAct(params);
+  }, 'primary');
+  const { handful, handfulPoints, miseres } = actions;
+  $('tr-popup-title').textContent = T.declareTitle(handful > 0, miseres.length > 0);
+  $('tr-popup-text').replaceChildren(...[
+    handful > 0 && el('p', {}, T.handfulText(handful, handfulPoints)),
+    ...miseres.map((misere) => el('p', {}, T.misereText[misere])),
+  ].filter(Boolean));
+  $('tr-popup-buttons').replaceChildren(...[
+    handful > 0 && declare(T.declareHandful, { type: 'HANDFUL' }),
+    ...miseres.map((misere) => declare(T.declareMisere(T.miseres[misere]), { type: 'MISERE', misere })),
+    button(T.declareNothing, () => {
+      undeclaredTurn = state.turn;
+      GAMES.TAROT();
+    }),
+  ].filter(Boolean));
+}
+
 async function tarotAct(params) {
   const { turn } = state;
   for (const node of $('tr-controls').querySelectorAll('button')) node.disabled = true;
   await send('action', { ...params, turn });
   // The new state may have arrived before this answer did.
-  if (state.game === 'TAROT') renderTarotControls();
+  if (state.game !== 'TAROT') return;
+  renderTarotControls();
+  renderDeclarations();
 }

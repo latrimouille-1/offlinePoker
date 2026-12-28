@@ -97,6 +97,24 @@ object Tarot {
 
 enum class TarotBid(val multiplier: Int) { PASS(0), PETITE(1), GARDE(2), GARDE_SANS(4), GARDE_CONTRE(6) }
 
+/** A very poor hand, which wins ten points from each other player when it is declared. */
+enum class Misere {
+    /** Neither trumps nor the Excuse. */
+    TRUMPS,
+
+    /** Neither face cards nor oudlers. */
+    HEADS;
+
+    fun fits(hand: List<Int>) = when (this) {
+        TRUMPS -> hand.none { it >= 56 }
+        HEADS -> hand.none { Tarot.isOudler(it) || it < 56 && Tarot.rank(it) > 10 }
+    }
+
+    companion object {
+        const val POINTS = 10
+    }
+}
+
 /** How a deal ended. Scores are in points, from the side of the taker. */
 class TarotResult(
     val halfPoints: Int,
@@ -171,6 +189,7 @@ class TarotDeal private constructor(
 
     /** The trumps shown by those who announced a handful. */
     val handfuls = arrayOfNulls<List<Int>>(players)
+    val miseres = Array(players) { mutableListOf<Misere>() }
     var result: TarotResult? = null
         private set
 
@@ -270,12 +289,27 @@ class TarotDeal private constructor(
         return Tarot.legal(hand, trick)
     }
 
+    /** Declarations are made just before playing one's first card. */
+    private fun mayDeclare(seat: Int) = phase == Phase.PLAYING && trickNumber == 0 && seat == actor && !trickDone
+
+    fun possibleMiseres(seat: Int): List<Misere> =
+        if (!mayDeclare(seat)) emptyList() else Misere.entries.filter { it !in miseres[seat] && it.fits(hands[seat]) }
+
+    fun declareMisere(seat: Int, misere: Misere) {
+        if (misere !in possibleMiseres(seat)) throw IllegalMoveException("ILLEGAL_MOVE")
+        miseres[seat] += misere
+        // Now everyone knows.
+        if (misere == Misere.TRUMPS) lacks[seat][Tarot.TRUMPS] = true
+    }
+
     /** The size of the handful that this player may announce now, before their first card, or 0. */
     fun handfulSize(seat: Int): Int {
-        if (phase != Phase.PLAYING || trickNumber > 0 || seat != actor || trickDone || handfuls[seat] != null) return 0
+        if (!mayDeclare(seat) || handfuls[seat] != null) return 0
         val trumps = hands[seat].count { it >= 56 }
         return Tarot.handfulSizes(players).lastOrNull { it <= trumps } ?: 0
     }
+
+    fun handfulPoints(size: Int) = if (size == 0) 0 else 20 + 10 * Tarot.handfulSizes(players).indexOf(size)
 
     fun showHandful(seat: Int) {
         val size = handfulSize(seat)
@@ -388,7 +422,7 @@ class TarotDeal private constructor(
         val margin = (kotlin.math.abs(difference) + 1) / 2
         val sign = if (made) 1 else -1
         val petit = if (petitWinner < 0) 0 else if (isAttack(petitWinner)) 1 else -1
-        val bonus = handfuls.filterNotNull().sumOf { 20 + 10 * Tarot.handfulSizes(players).indexOf(it.size) }
+        val bonus = handfuls.filterNotNull().sumOf { handfulPoints(it.size) }
         val score = (sign * (25 + margin) + petit * 10) * bid.multiplier + sign * bonus + slam * 200
         result = TarotResult(points, bouts, made, margin, petit, bonus, slam, score)
     }
@@ -401,6 +435,10 @@ class TarotDeal private constructor(
         seat == taker -> 2
         else -> 1
     }
+
+    /** What this player wins or loses once the deal is over: their share of the score, and the misères. */
+    fun points(seat: Int) =
+        share(seat) * result!!.score + Misere.POINTS * (miseres[seat].size * players - miseres.sumOf { it.size })
 
     private fun check(seat: Int, expected: Phase) {
         if (phase != expected || seat != actor) throw IllegalMoveException("NOT_YOUR_TURN")
@@ -430,6 +468,7 @@ class TarotDeal private constructor(
             lastLeader = source.lastLeader
             source.tricksWon.copyInto(tricksWon)
             source.handfuls.copyInto(handfuls)
+            for (seat in 0 until players) miseres[seat] += source.miseres[seat]
             source.played.copyInto(played)
             source.playedBy.copyInto(playedBy)
             for (seat in 0 until players) source.lacks[seat].copyInto(lacks[seat])

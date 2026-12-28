@@ -308,6 +308,22 @@ input, select {
 .tr-bids button { grid-column: span 2; min-height: 46px; padding: 4px; font-size: .92rem; }
 .tr-bids button:nth-child(n+4) { grid-column: span 3; }
 
+.tr-declare { display: grid; gap: 6px; }
+.tr-declare button { min-height: 46px; padding: 4px 8px; }
+
+/* A question over the table, which stays visible behind. */
+.popup {
+  position: fixed; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, .62); overflow-y: auto;
+}
+.popup[hidden] { display: none; }
+.popup-card {
+  width: 100%; max-width: 400px; margin: auto; padding: 18px 16px; border: 3px solid var(--gold); border-radius: 16px;
+  background: var(--felt); text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
+}
+.popup-card h2 { margin: 0 0 8px; color: var(--gold); font-size: 1.5rem; }
+.popup-card p { margin: 0 0 12px; }
+
 /* Help */
 #help-text { gap: 20px; }
 #help-text ul { display: grid; gap: 8px; }

@@ -120,6 +120,7 @@ const SPOT_GAMES = {};
 
 function render() {
   if (!state.you && token) setToken(null);
+  $('tr-popup').hidden = true;
   const screen = !state.you ? 'join' : state.game ? (SPOT_GAMES[state.game] ? 'spot' : state.game.toLowerCase()) : state.phase.toLowerCase();
   for (const node of document.querySelectorAll('main')) node.hidden = node.id !== `${screen}-screen`;
   if (!state.you || state.phase === 'LOBBY') $('menu').hidden = true;
