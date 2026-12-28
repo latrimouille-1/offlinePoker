@@ -176,6 +176,7 @@ class TarotDeal private constructor(
 
     // What everyone can deduce from the cards played.
     internal val played = BooleanArray(78)
+    internal val playedBy = IntArray(78) { -1 }
     internal val lacks = Array(players) { BooleanArray(5) }
 
     /** Each player's trumps are all below this card. */
@@ -186,6 +187,9 @@ class TarotDeal private constructor(
     private var excuseOwner = -1
     private var excuseLost = false
     private var petitWinner = -1
+
+    /** How many cards of this suit have been played. */
+    internal fun countPlayed(suit: Int) = (suit * 14 until suit * 14 + 14).count { played[it] }
 
     val dogSize get() = if (players == 5) 3 else 6
     val dogTaken get() = bid == TarotBid.PETITE || bid == TarotBid.GARDE
@@ -293,6 +297,7 @@ class TarotDeal private constructor(
         hands[seat].remove(card)
         trick += card
         played[card] = true
+        playedBy[card] = seat
         if (card == calledCard) partnerKnown = true
         actor = (seat + 1) % players
     }
@@ -426,6 +431,7 @@ class TarotDeal private constructor(
             source.tricksWon.copyInto(tricksWon)
             source.handfuls.copyInto(handfuls)
             source.played.copyInto(played)
+            source.playedBy.copyInto(playedBy)
             for (seat in 0 until players) source.lacks[seat].copyInto(lacks[seat])
             source.trumpsBelow.copyInto(trumpsBelow)
             source.halfPoints.copyInto(halfPoints)
@@ -434,6 +440,22 @@ class TarotDeal private constructor(
             excuseLost = source.excuseLost
             petitWinner = source.petitWinner
         }
+    }
+
+    /**
+     * What [seat] may know of this deal. The hands of the others, a dog that nobody has seen and cards put
+     * aside in secret are really absent from it, replaced by [HIDDEN], and so is a secret partner.
+     */
+    fun seenBy(seat: Int): TarotDeal {
+        fun hidden(cards: List<Int>) = cards.map { HIDDEN }
+        val dogShown = dogTaken && (phase == Phase.DISCARDING || phase == Phase.PLAYING)
+        return copy(
+            Array(players) { if (it == seat) hands[it].toMutableList() else hidden(hands[it]).toMutableList() },
+            if (dogShown) dog else hidden(dog),
+            // Trumps put aside have to be shown to everyone.
+            if (dogTaken && seat == taker) aside
+            else aside.map { if (dogTaken && Tarot.isTrump(it)) it else HIDDEN },
+        )
     }
 
     internal fun copy() = copy(Array(players) { hands[it].toMutableList() }, dog, aside)
@@ -447,6 +469,9 @@ class TarotDeal private constructor(
     }
 
     companion object {
+        /** In the place of a card that may not be seen. */
+        const val HIDDEN = -1
+
         fun handSize(players: Int) = when (players) {
             3 -> 24
             4 -> 18

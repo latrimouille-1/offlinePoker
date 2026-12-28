@@ -20,7 +20,7 @@ class TarotBotTest {
             val deal = TarotDeal(4, 0, deck)
             deal.bid(0, TarotBid.PETITE)
             for (seat in 1..3) deal.bid(seat, TarotBid.PASS)
-            deal.discard(0, TarotBot.discard(deal, 0))
+            deal.discard(0, TarotBot.discard(deal, 0, BotLevel.EASY, random))
             while (deal.phase == Phase.PLAYING) {
                 if (deal.trickDone) {
                     deal.collect()

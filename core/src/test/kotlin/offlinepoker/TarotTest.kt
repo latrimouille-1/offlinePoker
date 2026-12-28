@@ -85,7 +85,7 @@ class TarotTest {
         assertEquals(Phase.DISCARDING, deal.phase)
         assertEquals(0, deal.taker)
         assertEquals(24, deal.hands[0].size)
-        deal.discard(0, TarotBot.discard(deal, 0))
+        deal.discard(0, TarotBot.discard(deal, 0, BotLevel.EASY, random))
         assertEquals(18, deal.hands[0].size)
         assertEquals(2, deal.actor, "the first to speak also leads")
     }
@@ -186,8 +186,8 @@ class TarotTest {
             val seat = deal.actor
             when (deal.phase) {
                 Phase.BIDDING -> deal.bid(seat, TarotBot.bid(deal, seat, levels(seat), random))
-                Phase.CALLING -> deal.call(seat, TarotBot.call(deal, seat))
-                Phase.DISCARDING -> deal.discard(seat, TarotBot.discard(deal, seat))
+                Phase.CALLING -> deal.call(seat, TarotBot.call(deal, seat, BotLevel.EASY, random))
+                Phase.DISCARDING -> deal.discard(seat, TarotBot.discard(deal, seat, BotLevel.EASY, random))
                 else -> if (deal.trickDone) deal.collect() else {
                     if (TarotBot.showsHandful(deal, seat)) deal.showHandful(seat)
                     deal.play(seat, TarotBot.play(deal, seat, levels(seat), random))
@@ -200,18 +200,19 @@ class TarotTest {
     @Test
     fun wholeDealsAreConsistentWithAnyNumberOfPlayers() {
         for (players in 3..5) {
-            val finished = (1..400).map { playDeal(players, { BotLevel.EASY }) }.filter { it.phase == Phase.FINISHED }
+            val finished = (1..1500).map { playDeal(players, { BotLevel.EASY }) }.filter { it.phase == Phase.FINISHED }
             val made = finished.count { it.result!!.made }
-            println("Tarot with $players: ${finished.size}/400 played, $made made, " +
+            println("Tarot with $players: ${finished.size}/1500 played, $made made, " +
                 finished.groupingBy { it.bid }.eachCount().toSortedMap())
-            assertTrue(finished.size > 200, "bots do bid")
+            assertTrue(finished.size > 750, "bots do bid")
             assertTrue(made * 1.0 / finished.size in 0.35..0.9, "and are neither reckless nor timid")
             for (deal in finished) {
                 val result = deal.result!!
                 assertEquals(0, (0 until players).sumOf(deal::share))
                 assertEquals((78 - deal.dogSize) / players, deal.tricksWon.sum())
                 assertTrue(result.halfPoints in 0..182 && result.oudlers in 0..3)
-                if (players == 4) assertEquals(0, result.halfPoints % 2, "with four players, points are whole")
+                // With four players, points are whole, unless the Excuse changed sides for nothing in the last trick.
+                if (players == 4 && Tarot.EXCUSE !in deal.lastTrick) assertEquals(0, result.halfPoints % 2)
                 assertEquals(result.score > 0, result.made || abs(result.score) < 0)
             }
         }
@@ -225,8 +226,8 @@ class TarotTest {
             if (deal.phase == Phase.CANCELLED) return@repeat
             deal.bid(0, if (it % 2 == 0) TarotBid.GARDE else TarotBid.GARDE_SANS)
             for (seat in 1 until players) deal.bid(seat, TarotBid.PASS)
-            if (players == 5) deal.call(0, TarotBot.call(deal, 0))
-            if (deal.phase == Phase.DISCARDING) deal.discard(0, TarotBot.discard(deal, 0))
+            if (players == 5) deal.call(0, TarotBot.call(deal, 0, BotLevel.EASY, random))
+            if (deal.phase == Phase.DISCARDING) deal.discard(0, TarotBot.discard(deal, 0, BotLevel.EASY, random))
             while (deal.phase == Phase.PLAYING) {
                 if (deal.trickDone) {
                     deal.collect()
@@ -244,20 +245,59 @@ class TarotTest {
         }
     }
 
-    /** If the cards that a bot cannot see are swapped around, it must decide the same. */
+    /** If the cards that a bot cannot see are swapped around, it must always decide the same. */
     @Test
-    fun botsDoNotPeek() {
-        repeat(60) {
-            val deck = Tarot.deck.shuffled(random)
-            val hidden = deck.drop(18).shuffled(random)
-            val deals = listOf(deck, deck.take(18) + hidden).map { TarotDeal(4, 0, it) }
-            if (deals.any { deal -> deal.phase == Phase.CANCELLED }) return@repeat
-            assertEquals(1, deals.map { deal -> TarotBot.bid(deal, 0, BotLevel.NORMAL, Random(5)) }.toSet().size)
-            for (deal in deals) {
-                deal.bid(0, TarotBid.GARDE_SANS)
-                for (seat in 1..3) deal.bid(seat, TarotBid.PASS)
+    fun botsNeverKnowTheHandsOfTheOthers() {
+        var decisions = 0
+        repeat(60) { round ->
+            val players = 3 + round % 3
+            val level = if (round % 4 == 3) BotLevel.HARD else BotLevel.NORMAL
+            val deal = TarotDeal(players, 0, Tarot.deck.shuffled(random))
+            while (deal.phase != Phase.FINISHED && deal.phase != Phase.CANCELLED) {
+                if (deal.trickDone) {
+                    deal.collect()
+                    continue
+                }
+                val seat = deal.actor
+                val other = TarotBot.imagine(deal.seenBy(seat), seat, random)
+                val seed = random.nextLong()
+                fun <T> decide(choose: (TarotDeal, Random) -> T): T {
+                    val choice = choose(deal, Random(seed))
+                    assertEquals(choice, choose(other, Random(seed)), "${deal.phase} with $players")
+                    decisions++
+                    return choice
+                }
+                when (deal.phase) {
+                    Phase.BIDDING -> deal.bid(seat, decide { it, random -> TarotBot.bid(it, seat, level, random) })
+                    Phase.CALLING -> deal.call(seat, decide { it, random -> TarotBot.call(it, seat, level, random) })
+                    Phase.DISCARDING -> deal.discard(seat, decide { it, random -> TarotBot.discard(it, seat, level, random) })
+                    else -> deal.play(seat, decide { it, random -> TarotBot.play(it, seat, level, random) })
+                }
             }
-            assertEquals(1, deals.map { deal -> TarotBot.play(deal, 0, BotLevel.NORMAL, Random(5)) }.toSet().size)
+        }
+        assertTrue(decisions > 1000, "$decisions")
+    }
+
+    @Test
+    fun hiddenCardsAreAbsentFromWhatASeatSees() {
+        val deal = deal(5, listOf("s14 h1 t1 t2", "h14 h2 t3", "t4", "t5", "t6"))
+        fun check(seat: Int, dog: Boolean, aside: Boolean) {
+            val seen = deal.seenBy(seat)
+            assertEquals(deal.hands[seat], seen.hands[seat])
+            for (other in 0..4) if (other != seat) assertTrue(seen.hands[other].all { it == TarotDeal.HIDDEN })
+            assertEquals(dog, seen.dog == deal.dog)
+            if (!dog) assertTrue(seen.dog.all { it == TarotDeal.HIDDEN })
+            if (!aside) assertTrue(seen.aside.all { it == TarotDeal.HIDDEN || Tarot.isTrump(it) })
+        }
+        for (seat in 0..4) check(seat, dog = false, aside = false)
+        deal.bid(0, TarotBid.GARDE)
+        for (seat in 1..4) deal.bid(seat, TarotBid.PASS)
+        deal.call(0, cards("h14")[0])
+        deal.discard(0, TarotBot.discard(deal, 0, BotLevel.EASY, random))
+        for (seat in 0..4) {
+            check(seat, dog = true, aside = seat == 0)
+            // Only the partner knows who the partner is.
+            assertEquals(if (seat == 1) 1 else -1, deal.seenBy(seat).partner)
         }
     }
 }

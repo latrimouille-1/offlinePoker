@@ -152,8 +152,8 @@ class TarotTable(casino: TableContext, private val sheet: TarotSheet, private va
         val random = casino.random
         return when (deal.phase) {
             Phase.BIDDING -> TarotBot.bid(deal, seat, level, random).let { bid -> fun() = deal.bid(seat, bid) }
-            Phase.CALLING -> TarotBot.call(deal, seat).let { card -> fun() = deal.call(seat, card) }
-            Phase.DISCARDING -> TarotBot.discard(deal, seat).let { cards -> fun() = deal.discard(seat, cards) }
+            Phase.CALLING -> TarotBot.call(deal, seat, level, random).let { card -> fun() = deal.call(seat, card) }
+            Phase.DISCARDING -> TarotBot.discard(deal, seat, level, random).let { cards -> fun() = deal.discard(seat, cards) }
             else -> {
                 val card = TarotBot.play(deal, seat, level, random)
                 val shows = TarotBot.showsHandful(deal, seat)
