@@ -56,7 +56,7 @@ class TarotTableTest {
             open(size)
             assertEquals(size, seated().size)
             playDeal(listOf(ana))
-            val nets = players().mapNotNull { it["net"] as Long? }
+            val nets = players().mapNotNull { it["net"] as Int? }
             assertEquals(size, nets.size)
             assertEquals(0, nets.sum(), "what some win, the others lose")
             casino.next(ana)
@@ -66,10 +66,54 @@ class TarotTableTest {
         assertEquals("INVALID_SETTINGS", assertFailsWith<GameException> { open(6) }.code)
     }
 
+    private fun others() = state()["otherPoints"] as List<Map<String, Any?>>
+    private fun points() = players().associate { it["name"] to it["points"] as Int }
+
+    @Test
+    fun pointsAreSeparateFromChipsAndAddUpToZero() {
+        val tokens = listOf("Ana", "Bob").map(casino::join)
+        // A few chips only, which tarot must neither need nor change.
+        casino.openCasino(settings.copy(startingStack = 40, smallBlind = 10, rebuysAllowed = false))
+        open(3)
+        var lowest = 0
+        repeat(12) {
+            playDeal(tokens)
+            assertEquals(0, points().values.sum())
+            assertTrue(players().all { it["stack"] == 40 })
+            lowest = minOf(lowest, points().values.min())
+            casino.next(tokens[0])
+        }
+        assertTrue(lowest < -40, "points go below zero")
+
+        // The sheet goes on after a visit to the hall, even with another number of players.
+        val before = points()
+        casino.backToHall()
+        open(5)
+        assertEquals(before, points().filterKeys { it in before })
+        casino.backToHall()
+        casino.openTable(GameType.TAROT, mapOf("tarotReset" to "1")::get)
+        assertTrue(points().values.all { it == 0 })
+        assertEquals(false, state()["tarotStarted"])
+    }
+
+    @Test
+    fun thoseWhoLeaveStayOnTheSheet() {
+        val tokens = listOf("Ana", "Bob").map(casino::join)
+        casino.openCasino(settings)
+        open(3)
+        playDeal(tokens)
+        val bobs = points().getValue("Bob")
+        casino.kick(players().first { it["name"] == "Bob" }["id"] as String)
+        assertEquals(bobs, others().first { it["name"] == "Bob" }["points"])
+        assertEquals(0, points().values.sum() + bobs)
+        casino.join("bob")
+        assertEquals(bobs, points().getValue("bob"))
+    }
+
     @Test
     fun peopleTakeTurnsWhenThereAreTooMany() {
         val tokens = (1..7).map { casino.join("P$it") }
-        casino.openCasino(settings.copy(startingStack = 1_000_000))
+        casino.openCasino(settings)
         open(5)
         val played = mutableMapOf<Any?, Int>()
         repeat(7) {

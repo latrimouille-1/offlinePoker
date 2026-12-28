@@ -195,6 +195,9 @@ function openSheet(game, withOptions) {
   // As many seats as there are people, whenever possible.
   const people = state.players.filter((player) => player.bot === null).length;
   if (withOptions) $('tarot-players').value = people < 3 ? 4 : Math.min(people, 5);
+  // By default, the score sheet goes on.
+  $('tarot-reset').value = '0';
+  $('tarot-reset-field').hidden = !state.tarotStarted;
   for (const id of Object.values(GAME_OPTIONS)) $(id).hidden = id !== GAME_OPTIONS[game];
   renderSheet();
   $('game-sheet').hidden = false;
@@ -408,6 +411,7 @@ function setLanguage(code) {
   fillSelect('double-every', [0, 5, 10, 20].map((hands) => [hands, T.doubleOption(hands)]), 0);
   fillSelect('bot-level', Object.entries(T.botLevels), 'NORMAL');
   fillSelect('tarot-players', [3, 4, 5].map((count) => [count, String(count)]), 4);
+  fillSelect('tarot-reset', [[0, T.tarotContinue], [1, T.tarotRestart]], 0);
   fillSelect('perudo-dice', [1, 2, 3, 4, 5, 6].map((count) => [count, String(count)]), 5);
   for (const box of document.querySelectorAll('.languages')) {
     box.setAttribute('role', 'group');

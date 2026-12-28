@@ -8,11 +8,39 @@ import offlinepoker.engine.TarotDeal
 import offlinepoker.engine.TarotDeal.Phase
 
 /**
- * French tarot for a chosen number of players. Bots join when there are not enough people, and people
- * take turns when there are too many.
+ * The points of everyone who has played tarot. They have nothing to do with chips, may be negative, and
+ * always add up to zero: those who leave the casino stay on the sheet, and find their points again if
+ * they come back under the same name.
  */
-class TarotTable(casino: TableContext, private val newDeck: () -> List<Int>) : Table(casino) {
-    override val minimumStack get() = casino.settings.smallBlind
+class TarotSheet {
+    class Line(val name: String, val botNumber: Int?, var points: Int = 0)
+
+    private val lines = linkedMapOf<Pair<String, Int?>, Line>()
+    val isBlank get() = lines.isEmpty()
+
+    fun points(member: Member) = lines[key(member)]?.points ?: 0
+
+    fun add(member: Member, points: Int) {
+        lines.getOrPut(key(member)) { Line(member.name, member.botNumber) }.points += points
+    }
+
+    /** The lines of those who are not among [members]. */
+    fun others(members: List<Member>): List<Line> {
+        val present = members.map(::key).toSet()
+        return lines.filterKeys { it !in present }.values.toList()
+    }
+
+    fun clear() = lines.clear()
+
+    private fun key(member: Member) = member.name.lowercase() to member.botNumber
+}
+
+/**
+ * French tarot for a chosen number of players. Bots join when there are not enough people, and people
+ * take turns when there are too many. Chips are not used.
+ */
+class TarotTable(casino: TableContext, private val sheet: TarotSheet, private val newDeck: () -> List<Int>) : Table(casino) {
+    override val minimumStack = 0
     private val size = casino.settings.tarotPlayers
     private lateinit var deal: TarotDeal
     private var seats = emptyList<String>()
@@ -24,8 +52,8 @@ class TarotTable(casino: TableContext, private val newDeck: () -> List<Int>) : T
     private val lastWaited = mutableMapOf<String, Int>()
     private var waits = 0
 
-    /** Chips won or lost, once the deal is over. */
-    private var nets: Map<String, Long>? = null
+    /** Points won or lost, once the deal is over. */
+    private var nets: Map<String, Int>? = null
 
     init {
         next()
@@ -37,8 +65,7 @@ class TarotTable(casino: TableContext, private val newDeck: () -> List<Int>) : T
     }
 
     private fun startDeal(cancelled: Boolean = false) {
-        refillBots()
-        fun ready() = casino.members.filter { it.stack >= minimumStack && !it.removed }
+        fun ready() = casino.members.filter { !it.removed }
         while (ready().size < size) if (!casino.addBot()) throw GameException("NOT_ENOUGH_PLAYERS")
         dealNumber++
         // After a cancelled deal, the same players try again.
@@ -151,22 +178,10 @@ class TarotTable(casino: TableContext, private val newDeck: () -> List<Int>) : T
         casino.changed()
     }
 
-    /** One point is worth a tenth of the smallest bet. Nobody can lose more than they have. */
     private fun settle() {
-        val score = deal.result!!.score
-        val amounts = seats.indices.associateWith { deal.share(it).toLong() * score }
-        val price = casino.settings.smallBlind
-        val paid = amounts.filterValues { it < 0 }.mapValues { (seat, points) ->
-            maxOf(1L, -points * price / 10).coerceAtMost(member(seat)?.stack?.toLong() ?: 0)
-        }
-        val winners = amounts.filterValues { it > 0 }
-        val pot = paid.values.sum()
-        val weight = winners.values.sum()
-        val won = winners.mapValues { (_, points) -> pot * points / maxOf(weight, 1) }.toMutableMap()
-        // What the division leaves goes to the main winner.
-        winners.keys.maxByOrNull { deal.share(it) }?.let { won[it] = won.getValue(it) + pot - won.values.sum() }
-        nets = seats.indices.associate { seat -> seats[seat] to ((won[seat] ?: 0) - (paid[seat] ?: 0)) }
-        for (member in casino.members) nets!![member.id]?.let(member::receive)
+        val points = seats.indices.associate { seats[it] to deal.share(it) * deal.result!!.score }
+        for (member in casino.members) points[member.id]?.let { sheet.add(member, it) }
+        nets = points
         removeLeavers()
     }
 
@@ -188,7 +203,10 @@ class TarotTable(casino: TableContext, private val newDeck: () -> List<Int>) : T
             "phase" to if (over) "RESULT" else deal.phase.name,
             "round" to dealNumber,
             "seats" to seats,
-            "price" to casino.settings.smallBlind,
+            // Those whose points are not shown at the table.
+            "otherPoints" to sheet.others(casino.members.filter { it.id in seats }).map {
+                mapOf("name" to it.name, "bot" to it.botNumber, "points" to it.points)
+            },
             "actor" to if (over || deal.trickDone || deal.phase == Phase.CANCELLED) null else id(deal.actor),
             "lonePetit" to deal.lonePetit,
             "bid" to deal.bid,
@@ -225,9 +243,10 @@ class TarotTable(casino: TableContext, private val newDeck: () -> List<Int>) : T
 
     override fun describe(member: Member, viewer: Member?): Map<String, Any?> {
         val seat = seats.indexOf(member.id)
-        if (seat < 0) return mapOf("seated" to false, "net" to null)
+        if (seat < 0) return mapOf("seated" to false, "net" to null, "points" to sheet.points(member))
         return mapOf(
             "seated" to true,
+            "points" to sheet.points(member),
             "dealer" to (member.id == dealerId),
             "bid" to deal.bids[seat],
             "tricks" to deal.tricksWon[seat],

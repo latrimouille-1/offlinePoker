@@ -31,13 +31,16 @@ const tarotRow = (title, codes) => [
 const trumpLine = (title, codes) => el('p', { className: 'trump-line' }, T.titled(title),
   el('strong', {}, codes.map((code) => (code === 'x' ? '★' : code.slice(1))).join(' ')));
 
+/** Points on the score sheet, with a proper minus sign. */
+const signed = (points) => (points < 0 ? `−${T.number(-points)}` : T.number(points));
+
 GAMES.TAROT = () => {
   if (chosenCards.turn !== state.turn) {
     const cards = state.actions && state.actions.cards;
     // When only one card is possible, it is chosen already.
     chosenCards = { turn: state.turn, cards: cards && cards.length === 1 ? [...cards] : [] };
   }
-  $('tr-info').textContent = T.tarotInfo(state.round, state.price);
+  $('tr-info').textContent = T.tarotInfo(state.round);
   $('tr-opponents').replaceChildren(...opponents().filter((player) => player.seated).map(tarotSeat));
   $('tr-middle').replaceChildren(...tarotMiddle());
   renderTarotHand();
@@ -63,7 +66,7 @@ function tarotSeat(player) {
   return el('li', { className: classes.join(' ') },
     el('div', {},
       el('div', { className: 'name' }, dealerButton(player), player.name),
-      el('div', {}, T.number(player.stack), player.net !== null && el('span', {}, ' ', gainNode(player.net)))),
+      el('div', {}, signed(player.points), player.net !== null && el('span', {}, ' ', gainNode(player.net)))),
     el('div', { className: 'side' }, el('div', { className: 'state' }, tarotStatus(player)), campTag(player)));
 }
 
@@ -91,6 +94,7 @@ function tarotMiddle() {
   }
   if (phase === 'RESULT') {
     const mine = me().net;
+    const others = state.otherPoints.map(({ name, bot, points }) => `${bot === null ? name : T.botNames[bot]} ${signed(points)}`);
     return [
       contractLine(),
       line(T.tarotResult(result.made), 'pot'),
@@ -99,7 +103,8 @@ function tarotMiddle() {
       result.handfuls > 0 && line(T.handfulBonus(result.handfuls)),
       result.slam !== 0 && line(T.slam(result.slam > 0)),
       line(T.tarotScore(result.score)),
-      mine !== null && line(resultText(me()), mine > 0 ? 'gain' : mine < 0 ? 'loss' : ''),
+      mine !== null && line(T.tarotMine(mine), mine > 0 ? 'gain' : mine < 0 ? 'loss' : ''),
+      others.length > 0 && line(`${T.otherPoints} ${others.join(' · ')}`, 'hint'),
       ...tarotRow(T.dog, state.dog),
     ].filter(Boolean);
   }
@@ -128,7 +133,7 @@ function renderTarotHand() {
     el('div', { className: 'tr-name' },
       el('span', {}, player.seated && dealerButton(player), player.name, ' ', player.seated && campTag(player)),
       el('span', {}, player.seated ? tarotStatus(player) : ''),
-      el('strong', {}, T.number(player.stack))),
+      el('strong', {}, signed(player.points))),
     el('div', { className: 'tr-hand' }, ...state.hand.map((code) => {
       const node = tarotCard(code, 'button', { onclick: () => chooseTarotCard(code) });
       // Outside one's turn, all cards stay readable.
@@ -179,12 +184,12 @@ function renderTarotControls() {
       button(cards.length ? T.playCard(tarotName(cards[0])) : T.play,
         () => tarotAct({ type: 'PLAY', card: cards[0] }), 'primary', !cards.length)));
   } else if (phase === 'RESULT') {
-    box.replaceChildren(row(state.canRebuy && rebuyButton(), button(T.nextDeal, () => send('next'), 'primary')));
+    box.replaceChildren(row(button(T.nextDeal, () => send('next'), 'primary')));
   } else {
     const actor = state.players.find((player) => player.id === state.actor);
     box.replaceChildren(row(
       state.isHost && actor && !actor.connected && skipButton(actor),
-      !me().seated && (state.canRebuy ? rebuyButton() : el('p', {}, T.nextDealWait))));
+      !me().seated && el('p', {}, T.nextDealWait)));
   }
 }
 

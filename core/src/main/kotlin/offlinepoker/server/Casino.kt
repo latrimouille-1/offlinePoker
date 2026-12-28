@@ -69,6 +69,8 @@ class Casino(
         override fun addBot() = this@Casino.addBot()
     }
 
+    private val tarotSheet = TarotSheet()
+
     fun isHost(key: String?) = key == hostKey
 
     // ---- People ----
@@ -171,7 +173,10 @@ class Casino(
             GameType.BACCARAT -> BaccaratTable(context, newShoe)
             GameType.SIC_BO -> SicBoTable(context, rollDie)
             GameType.HORSES -> HorseTable(context)
-            GameType.TAROT -> TarotTable(context, newTarotDeck)
+            GameType.TAROT -> {
+                if (option("tarotReset", 0, 0..1) == 1) tarotSheet.clear()
+                TarotTable(context, tarotSheet, newTarotDeck)
+            }
             GameType.PERUDO -> {
                 if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")
                 PerudoTable(context, rollDie)
@@ -272,9 +277,13 @@ class Casino(
         context.newTurn()
     }
 
-    private fun resetChips() = members.forEach {
-        it.stack = settings.startingStack
-        it.rebuys = 0
+    /** Starts the evening afresh. */
+    private fun resetChips() {
+        members.forEach {
+            it.stack = settings.startingStack
+            it.rebuys = 0
+        }
+        tarotSheet.clear()
     }
 
     private fun checkTurn(params: Params) {
@@ -312,6 +321,7 @@ class Casino(
             "you" to viewer?.id,
             "startingStack" to settings.startingStack,
             "minimumBet" to settings.smallBlind,
+            "tarotStarted" to !tarotSheet.isBlank,
             "canRebuy" to (viewer != null && canRebuy(viewer)),
             "players" to members.map { member ->
                 mapOf(
