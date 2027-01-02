@@ -4,7 +4,13 @@ import java.util.Random
 import kotlin.math.abs
 
 /** Survivors search a town full of zombies together for four crates, and leave. */
-class Horde(val survivors: Int, private val difficulty: Int, private val random: Random) {
+class Horde(
+    val survivors: Int,
+    private val difficulty: Int,
+    private val random: Random,
+    /** How many more zombies come in each group on average. Below zero, groups come less often. */
+    private val threat: Double = THREATS[difficulty][survivors - 1],
+) {
     enum class Talent { RUNNER, FIGHTER, SHOOTER, SCOUT, SHADOW, MEDIC }
 
     /** Each of the [dice] with at least [atLeast] kills. Loud weapons attract zombies. */
@@ -75,7 +81,7 @@ class Horde(val survivors: Int, private val difficulty: Int, private val random:
         val sides = listOf(SIZE / 2, SIZE * (SIZE / 2), SIZE * (SIZE / 2) + SIZE - 1, SIZE * SIZE - 1 - SIZE / 2).shuffled(random)
         val start = sides[0]
         exit = SIZE * SIZE - 1 - start
-        entrances = (listOf(0, SIZE - 1, SIZE * (SIZE - 1), SIZE * SIZE - 1).shuffled(random)).take(minOf(4, 1 + (survivors + 1) / 2))
+        entrances = (listOf(0, SIZE - 1, SIZE * (SIZE - 1), SIZE * SIZE - 1).shuffled(random)).take(1 + survivors / 2)
         val firsts = listOf(Weapon.PISTOL, Weapon.AXE, Weapon.CROWBAR, Weapon.PAN, Weapon.PISTOL, Weapon.CROWBAR).take(survivors).shuffled(random)
         team = Talent.entries.shuffled(random).take(survivors).mapIndexed { i, talent -> Survivor(talent, start).also { it.weapons += firsts[i] } }
         arrive()
@@ -98,7 +104,7 @@ class Horde(val survivors: Int, private val difficulty: Int, private val random:
     private fun roll(count: Int) = List(count) { random.nextInt(6) + 1 }
 
     private fun arrive() {
-        for (entrance in entrances) spawn(entrance, random.nextInt(6) >= 3 + difficulty)
+        for (entrance in entrances) spawn(entrance, random.nextDouble() > (3 + difficulty) / 6.0 + minOf(threat, 0.0))
     }
 
     private fun spawn(place: Int, nobody: Boolean) {
@@ -109,8 +115,7 @@ class Horde(val survivors: Int, private val difficulty: Int, private val random:
             Zombie.RUNNER, Zombie.BRUTE -> 1 + danger / 2
             Zombie.GIANT -> 1
         }
-        // A large team meets larger groups.
-        repeat(count + random.nextInt((survivors - 1) / 2 + 1 + difficulty / 2)) { places[place].zombies += kind }
+        repeat(count + (random.nextDouble() * 2 * maxOf(threat, 0.0) + random.nextDouble()).toInt()) { places[place].zombies += kind }
     }
 
     /** Places in a straight line through open ways, no further than [range]. */
@@ -164,7 +169,7 @@ class Horde(val survivors: Int, private val difficulty: Int, private val random:
         events += Event("DOOR", current)
         val building = maxOf(places[here].building, places[room].building)
         // Some zombies were waiting inside.
-        if (visited.add(building)) for (i in places.indices) if (places[i].building == building && random.nextInt(5) < 2 + difficulty) spawn(i, false)
+        if (visited.add(building)) for (i in places.indices) if (places[i].building == building && random.nextDouble() * 5 < 2 + difficulty + minOf(threat * 3, 0.0)) spawn(i, false)
     }
 
     fun search() {
@@ -220,6 +225,8 @@ class Horde(val survivors: Int, private val difficulty: Int, private val random:
         var points = 0
         if (weapon.single) {
             one.weapons -= weapon
+            // Nobody is ever left without a weapon.
+            if (one.weapons.none { !it.single }) one.weapons += Weapon.PAN
             points = zombies.sumOf { it.points }
             events += Event("BURNED", current, zombies.size, place = place)
             zombies.clear()
@@ -288,6 +295,13 @@ class Horde(val survivors: Int, private val difficulty: Int, private val random:
         const val SIZE = 7
         const val LIFE = 3
         const val WEAPONS = 3
+
+        /** By difficulty, then by number of survivors, so that bots win 75, 50 or 25 % of their games. */
+        private val THREATS = listOf(
+            listOf(-0.28, 0.57, 1.35, 1.55, 2.43, 2.45),
+            listOf(-0.31, 0.38, 1.32, 1.49, 2.45, 2.68),
+            listOf(-0.29, 0.42, 1.41, 1.36, 2.6, 4.2),
+        )
     }
 }
 

@@ -7,7 +7,13 @@ import kotlin.math.abs
  * An expedition into a lost Inca city, where everyone is on the same side. Three floors are explored room by room,
  * and a serpent guards the last one. The torches burn down with every round.
  */
-class Ruins(val heroes: Int, private val difficulty: Int, private val random: Random) {
+class Ruins(
+    val heroes: Int,
+    private val difficulty: Int,
+    private val random: Random,
+    /** Makes the monsters stronger and more numerous. */
+    private val threat: Double = THREATS[difficulty][heroes - 1],
+) {
     enum class Role(val life: Int, val attack: Int, val armor: Int, val range: Int) {
         /** Power: strikes every monster in the room. */
         WARRIOR(8, 3, 2, 0),
@@ -125,18 +131,18 @@ class Ruins(val heroes: Int, private val difficulty: Int, private val random: Ra
         repeat(4) { rooms[places.random(random)].trap = true }
 
         monsters = mutableListOf()
-        // A large party meets stronger monsters.
-        val toughness = heroes / 4
         fun add(beast: Beast, room: Int) {
-            monsters += Monster(beast, room, if (beast == Beast.SERPENT) 6 + heroes * (4 + difficulty) else beast.life + toughness)
+            monsters += Monster(beast, room, if (beast == Beast.SERPENT) (4 + heroes * maxOf(1.0, 2 + threat)).toInt() else life(beast))
         }
         val quiet = rooms.indices.filter { far.getValue(it) >= 2 && it != stairs }
-        repeat(2 + floor + heroes * (3 + difficulty) / 2) { add(wild(), quiet.random(random)) }
+        repeat((floor + heroes * (1 + threat / 4) + random.nextDouble()).toInt()) { add(wild(), quiet.random(random)) }
         add(if (floor == 1) Beast.JAGUAR else Beast.MUMMY, if (floor < FLOORS) key else stairs)
         if (floor == FLOORS) add(Beast.SERPENT, stairs)
 
         for (member in party) {
             member.room = start
+            // Someone alone has nobody to help them up.
+            if (heroes == 1) member.potions += 2
             if (floor > 1) {
                 member.life = minOf(member.maximum, maxOf(member.life, 0) + 3)
                 member.energy = minOf(ENERGY, member.energy + 1)
@@ -145,6 +151,11 @@ class Ruins(val heroes: Int, private val difficulty: Int, private val random: Ra
         rooms[start].explored = true
         events += Event("FLOOR", value = floor)
     }
+
+    private fun life(beast: Beast) = (beast.life + more(0.3)).coerceAtLeast(1)
+
+    /** Zero, one or more, for [rate] times the threat on average. */
+    private fun more(rate: Double) = Math.floor(threat * rate + random.nextDouble()).toInt()
 
     private fun wild() = when (floor) {
         1 -> listOf(Beast.SPIDER, Beast.SPIDER, Beast.SNAKE, Beast.SNAKE, Beast.JAGUAR)
@@ -332,7 +343,7 @@ class Ruins(val heroes: Int, private val difficulty: Int, private val random: Ra
                 }
                 attacked = true
                 for (index in prey.shuffled(random).take(if (monster.beast == Beast.SERPENT) maxOf(2, heroes - 1) else 1)) {
-                    val (dice, hits) = roll(monster.beast.attack, 4)
+                    val (dice, hits) = roll((monster.beast.attack + more(0.25)).coerceAtLeast(1), 4)
                     val damage = (hits - roll(party[index].armor, 5).second).coerceAtLeast(0)
                     events += Event("BITE", index, monster.beast, damage, dice)
                     if (damage > 0) hurt(index, damage)
@@ -347,7 +358,7 @@ class Ruins(val heroes: Int, private val difficulty: Int, private val random: Ra
         // Dawdling attracts newcomers.
         if (!lost && round % (6 - difficulty) == 0) rooms.indices.filter { room -> rooms[room].explored && party.none { it.room == room } }.randomOrNull(random)?.let {
             val beast = wild()
-            monsters += Monster(beast, it, beast.life).also { new -> new.awake = true }
+            monsters += Monster(beast, it, life(beast)).also { new -> new.awake = true }
             events += Event("COMES", beast = monsters.last().beast)
         }
     }
@@ -358,6 +369,13 @@ class Ruins(val heroes: Int, private val difficulty: Int, private val random: Ra
         const val ACTIONS = 3
         const val ENERGY = 3
         private const val POWER_RANGE = 2
+
+        /** By difficulty, then by number of heroes, so that bots win 75, 50 or 25 % of their games. */
+        private val THREATS = listOf(
+            listOf(-3.5, 3.5, 5.5, 6.8, 6.7),
+            listOf(-2.8, 4.5, 6.0, 7.3, 7.5),
+            listOf(-2.0, 5.2, 6.7, 7.7, 7.6),
+        )
     }
 }
 

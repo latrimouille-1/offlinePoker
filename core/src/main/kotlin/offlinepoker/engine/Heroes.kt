@@ -73,7 +73,13 @@ class Heroes(val players: Int, private val random: Random) {
         val hand = mutableListOf<Card>()
         val company = mutableListOf<Fellow>()
         val trophies = mutableListOf<Monster>()
+
+        /** Whether the others already know that the six guilds are gathered. */
+        internal var announced = false
         val guilds get() = (company.map { it.guild } + leader).toSet()
+
+        /** The six guilds win at the next turn, for a company that has slain enough monsters. */
+        val complete get() = guilds.size == Guild.entries.size && trophies.size >= GUILD_TROPHIES
         fun rewards(reward: Reward) = trophies.count { it.reward == reward }
     }
 
@@ -146,6 +152,8 @@ class Heroes(val players: Int, private val random: Random) {
     }
 
     private fun beginTurn() {
+        // The others had a whole round to break the six guilds up.
+        if (seat.complete) return win()
         turns++
         inspiration = 0
         actions = 3 + seat.rewards(Reward.ACTION) + if (seat.leader == Guild.RANGER && seat.hand.size <= 3) 1 else 0
@@ -329,7 +337,9 @@ class Heroes(val players: Int, private val random: Random) {
             events += Event("ATTACK", current, monster.name, dice = roll.dice, total = roll.total, need = roll.need, success = success)
             if (success) {
                 seat.trophies += monster
-                lairs.removeFirstOrNull()?.let { monsters[roll.monster] = it } ?: monsters.removeAt(roll.monster)
+                // There is always something to hunt, even if it has been seen before.
+                if (lairs.isEmpty()) lairs += (Monster.entries - monsters.toSet()).shuffled(random)
+                monsters[roll.monster] = lairs.removeFirst()
             } else if (roll.total <= monster.fail) when (monster.penalty) {
                 Penalty.LOSE_HERO -> seat.company.indices.toList().randomOrNull(random)?.let { destroy(current, it) }
                 Penalty.LOSE_CARDS -> lose(current, 2)
@@ -367,10 +377,15 @@ class Heroes(val players: Int, private val random: Random) {
 
     /** Looks for a winner, and ends the turn of someone who has nothing left to do. */
     private fun settle() {
-        if (seat.trophies.size >= 3 || seat.guilds.size == Guild.entries.size) {
-            winner = current
-            phase = Phase.OVER
-        } else if (actions == 0 && seat.company.none { it.fresh && it.item?.kind != Kind.CHAIN }) endTurn()
+        if (seat.complete && !seat.announced) events += Event("GUILDS", current)
+        seat.announced = seat.complete
+        if (seat.trophies.size >= TROPHIES) win()
+        else if (actions == 0 && seat.company.none { it.fresh && it.item?.kind != Kind.CHAIN }) endTurn()
+    }
+
+    private fun win() {
+        winner = current
+        phase = Phase.OVER
     }
 
     fun endTurn() {
@@ -379,6 +394,14 @@ class Heroes(val players: Int, private val random: Random) {
         current = (current + 1) % players
         beginTurn()
     }
+
+    companion object {
+        /** Monsters to slay. */
+        const val TROPHIES = 4
+
+        /** Monsters to slay with the six guilds. */
+        const val GUILD_TROPHIES = 2
+    }
 }
 
 /** Knows its own hand, and how many cards the others have. */
@@ -386,7 +409,7 @@ object HeroBot {
     private fun chance(need: Int) = (1..6).sumOf { a -> (1..6).count { a + it >= need } } / 36.0
 
     /** The rival who is the closest to win, or anyone for a weak bot. */
-    private fun danger(seat: Heroes.Seat) = maxOf(seat.trophies.size * 2.0, seat.guilds.size.toDouble()) + seat.hand.size * 0.05
+    private fun danger(seat: Heroes.Seat) = maxOf(seat.trophies.size * 1.5, if (seat.complete) 9.0 else seat.guilds.size.toDouble()) + seat.hand.size * 0.05
 
     /** Does one thing during a turn. The values of the choices come from games of the bot against itself. */
     fun act(game: Heroes, level: BotLevel, random: Random) {
@@ -422,27 +445,28 @@ object HeroBot {
             else -> game.use(index)
         }
 
-        val noise = when (level) { BotLevel.EASY -> 2.0; BotLevel.NORMAL -> 0.6; BotLevel.HARD -> 0.05 }
+        val noise = when (level) { BotLevel.EASY -> 4.0; BotLevel.NORMAL -> 1.2; BotLevel.HARD -> 0.05 }
+        val urgent = prey != null && game.seats[prey].complete
         val options = mutableListOf<Pair<Double, () -> Unit>>()
         fun option(value: Double, act: () -> Unit) {
             if (value > 0) options += value + random.nextDouble() * noise to act
         }
-        for (i in seat.company.indices) gift(i).let { worth -> option(if (worth > 0 && seat.company[i].fresh) worth + 3 else worth) { use(i) } }
-        if (game.actions > 0) option(0.4) { game.drawCard() }
+        for (i in seat.company.indices) gift(i).let { worth -> option(if (worth > 0 && urgent && seat.company[i].hero.gift.atHero) worth + 15 else if (worth > 0 && seat.company[i].fresh) worth + 3 else worth) { use(i) } }
+        if (game.actions > 0) option(0.6) { game.drawCard() }
         if (game.actions >= 3 && seat.hand.size <= 1) option(3.5) { game.renew() }
         val helps = seat.hand.filter { it.kind == Heroes.Kind.MODIFIER }.sumOf { it.value }
         for (i in game.monsters.indices) if (game.canAttack(i)) {
             val odds = chance(game.monsters[i].slay - game.attackBonus(me) - minOf(4, helps))
-            option((if (seat.trophies.size == 2) 30.0 else 4.3) * odds - 1.2) { game.attack(i) }
+            option((if (seat.trophies.size == Heroes.TROPHIES - 1) 30.0 else if (seat.trophies.size < Heroes.GUILD_TROPHIES && seat.guilds.size > 4) 15.0 else 7.5) * odds - 1.2) { game.attack(i) }
         }
         if (game.actions > 0) for ((i, card) in seat.hand.withIndex()) when (card.kind) {
-            Heroes.Kind.HERO -> option(if (card.hero!!.guild !in seat.guilds) (if (seat.guilds.size == 5) 50.0 else 4.5) else if (seat.company.size < 3) 1.6 else 1.3) { game.play(i) }
-            Heroes.Kind.RING -> seat.company.indices.filter { seat.company[it].item == null }.maxByOrNull { seat.company[it].hero.roll }?.let { option(1.3) { game.play(i, me, it) } }
+            Heroes.Kind.HERO -> option(if (card.hero!!.guild !in seat.guilds) (if (seat.guilds.size == 5) 50.0 else 5.1) else if (seat.company.size < 3) 1.6 else 1.3) { game.play(i) }
+            Heroes.Kind.RING -> seat.company.indices.filter { seat.company[it].item == null }.maxByOrNull { seat.company[it].hero.roll }?.let { option(0.6) { game.play(i, me, it) } }
             Heroes.Kind.MASK -> if (card.guild!! !in seat.guilds) seat.company.indices.firstOrNull { j -> seat.company[j].item == null && seat.company.count { it.guild == seat.company[j].guild } + (if (seat.leader == seat.company[j].guild) 1 else 0) > 1 }
                 ?.let { option(if (seat.guilds.size == 5) 50.0 else 3.2) { game.play(i, me, it) } }
             Heroes.Kind.CHAIN -> if (prey != null && game.seats[prey].company[victim].item == null) option(1.3) { game.play(i, prey, victim) }
             Heroes.Kind.FIREBALL -> if (prey != null) option(if (danger(game.seats[prey]) >= 5) 20.0 else 0.5) { game.play(i, prey, victim) }
-            Heroes.Kind.FEAST -> option(2.6) { game.play(i) }
+            Heroes.Kind.FEAST -> option(6.0) { game.play(i) }
             Heroes.Kind.BLESSING -> if (game.actions >= 3 && game.monsters.any { seat.company.size >= it.heroes }) option(2.4) { game.play(i) }
             Heroes.Kind.AWAKENING -> if (game.playable(card)) option(1.4) { game.play(i) }
             else -> Unit
@@ -463,9 +487,10 @@ object HeroBot {
                 wins -> 1.0
                 aimed -> 0.7
                 guilds.size == 5 && guilds != rival.guilds -> 0.5
-                else -> 0.18
+                // With many players, somebody else may do it.
+                else -> minOf(1.0, 3.0 / game.seats.size - 0.2)
             }
-            return if (random.nextDouble() < care * (if (level == BotLevel.EASY && !wins) 0.5 else 1.0)) game.challenge(player) else game.pass(player)
+            return if (random.nextDouble() < care * (if (wins) 1.0 else when (level) { BotLevel.EASY -> 0.25; BotLevel.NORMAL -> 0.6; BotLevel.HARD -> 1.0 })) game.challenge(player) else game.pass(player)
         }
         val roll = game.rolled!!
         val mine = roll.seat == player
@@ -479,7 +504,7 @@ object HeroBot {
             // A little help is enough to escape the worst.
             if (monster != null && roll.total <= monster.fail) values.firstOrNull { roll.total + it > monster.fail }?.let { return game.modify(player, it, true) }
         } else if (!mine && gap <= 0 && serious) {
-            val care = if (monster != null && rival.trophies.size == 2) 1.0 else if (level == BotLevel.EASY) 0.2 else if (roll.target == player) 0.7 else 0.35
+            val care = if (monster != null && rival.trophies.size == Heroes.TROPHIES - 1) 1.0 else if (level == BotLevel.EASY) 0.2 else if (level == BotLevel.NORMAL) 0.6 else 1.0
             values.firstOrNull { it > -gap }?.takeIf { random.nextDouble() < care }?.let { return game.modify(player, it, false) }
         }
         game.pass(player)

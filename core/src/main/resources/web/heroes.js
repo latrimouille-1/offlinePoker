@@ -45,7 +45,7 @@ GAMES.HEROES = () => {
 
   const strip = seatStrip(seats, (_, seat) => {
     const { guilds, trophies, cards, leader } = companies[seat];
-    return [el('strong', {}, `🏆${trophies.length}`), ` 🂠${cards}`, el('br'), el('span', { className: 'hero-guilds' }, [leader, ...guilds.filter((guild) => guild !== leader)].map((guild) => GUILDS[guild][0]).join(''))];
+    return [el('strong', {}, `🏆${trophies.length}/${state.trophiesToWin}`), el('br'), `🂠 ${cards}`, el('br'), el('span', { className: 'hero-guilds' }, [leader, ...guilds.filter((guild) => guild !== leader)].map((guild) => GUILDS[guild][0]).join(''))];
   }, { acting: (_, seat) => seat === current, onclick: (seat) => { heroPick.seat = seat; GAMES.HEROES(); } });
   strip.children[shown].classList.add('shown');
 
@@ -79,7 +79,7 @@ GAMES.HEROES = () => {
     cards && el('h2', { className: 'hero-title' }, T.myHand), cards].filter(Boolean));
   body.scrollTop = scroll;
 
-  const nodes = [];
+  const nodes = phase === 'RESULT' ? [] : companies.map((one, seat) => one.complete && hintLine(T.guildsComplete(shortName(seats[seat]))));
   if (phase === 'RESULT') nodes.push(messageLine(T.champion(nameOf(state.winner))), endButtons());
   else if (phase === 'CHALLENGE' || phase === 'MODIFY') nodes.push(...heroAnswers());
   else {

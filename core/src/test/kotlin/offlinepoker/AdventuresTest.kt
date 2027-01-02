@@ -13,9 +13,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AdventuresTest {
+    /** About 75, 50 and 25 % of victories for bots alone. */
+    private fun checkLevels(wins: List<Int>) {
+        assertTrue(wins[0] in 58..90 && wins[1] in 33..67 && wins[2] in 10..42, "$wins")
+    }
+
     @Test
     fun expeditionsEnd() {
-        for (heroes in listOf(2, 3, 5)) {
+        for (heroes in 1..5) {
             val wins = (0..2).map { difficulty ->
                 val random = Random(6)
                 var rounds = 0
@@ -35,8 +40,7 @@ class AdventuresTest {
                 println("Ruins with $heroes, $difficulty: won $won%, ${rounds / 100} rounds, ${kinds.size} events")
                 won
             }
-            assertTrue(wins[0] > wins[2])
-            assertTrue(wins[0] >= 50 && wins[2] <= 90)
+            checkLevels(wins)
         }
     }
 
@@ -56,7 +60,7 @@ class AdventuresTest {
 
     @Test
     fun hordesAreBeatenSometimes() {
-        for (survivors in listOf(2, 4, 6)) {
+        for (survivors in 1..6) {
             val wins = (0..2).map { difficulty ->
                 val random = Random(7)
                 var rounds = 0
@@ -76,8 +80,7 @@ class AdventuresTest {
                 println("Horde with $survivors, $difficulty: won $won%, ${rounds / 100} rounds, dangers ${dangers.toList()}")
                 won
             }
-            assertTrue(wins[0] >= wins[2])
-            assertTrue(wins[0] in 50..99)
+            checkLevels(wins)
         }
     }
 
@@ -99,6 +102,7 @@ class AdventuresTest {
                 var steps = 0
                 while (!game.over) {
                     assertTrue(steps++ < 20_000)
+                    assertEquals(3, game.monsters.size)
                     when {
                         game.answers.isNotEmpty() -> game.answers.first().let { HeroBot.answer(game, it, level(it), random) }
                         game.phase != Heroes.Phase.PLAY -> game.proceed()
@@ -115,6 +119,6 @@ class AdventuresTest {
             println("Heroes with $players: hard wins $wins/600, ${turns / 600 / players} rounds, $byMonsters by monsters, $kinds, ${cards.size} cards")
             surplus += wins * players / 600.0 - 1
         }
-        assertTrue(surplus > 0.3)
+        assertTrue(surplus > 0.15)
     }
 }

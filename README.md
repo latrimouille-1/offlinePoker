@@ -61,9 +61,9 @@ Each game has a help page, behind its *?* button.
 - **Valley reborn:** for 2 to 4. One tile per turn on a map drawn for each game: linked fields, majorities in the cities, forts, and secret missions next to the temples.
 - **War of the constellations:** for 2 to 4. Everyone starts with 50 lives and ten weak cards, buys better ones from a common market and attacks the others. Cards of the same clan help each other, and bases stay in play.
 - **Battle of the toys:** for 2, on a symmetrical board drawn for each game. 24 toys each, of which 4 are put aside unseen. Taking the rival headquarters or enough medals wins.
-- **The company of heroes:** for 2 to 6. Three monsters slain or six guilds gathered win. People have 15 seconds to challenge a card or to modify a roll.
-- **The lost city:** for 1 to 5 against the game, over three floors of an Inca city that is explored room by room, before the torches go out. Three levels of difficulty.
-- **The horde:** for 1 to 6 against the game. Four crates to find in a town full of zombies, and a helicopter to reach. The better the survivors get, the more zombies come. Someone who is down can be helped up. Three levels of difficulty.
+- **The company of heroes:** for 2 to 6. Four monsters slain win, or two of them with the six guilds, once these have been kept for a whole round. People have 15 seconds to challenge a card or to modify a roll.
+- **The lost city:** for 1 to 5 against the game, over three floors of an Inca city that is explored room by room, before the torches go out. Bots alone win about 75, 50 or 25 % of the games, depending on the difficulty.
+- **The horde:** for 1 to 6 against the game. Four crates to find in a town full of zombies, and a helicopter to reach. The better the survivors get, the more zombies come. Someone who is down can be helped up. Bots alone win about 75, 50 or 25 % of the games, depending on the difficulty.
 - **Guinea pig war:** 60 seconds per turn, ten weapons, six of them for one use per team, and water that rises after ten rounds.
 - **Snakes, bomb maze, family blocks, llama race:** quick rounds whose wins are counted. Snakes and bombs run on the host's phone, while each phone runs its own blocks and llama.
 

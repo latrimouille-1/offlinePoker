@@ -81,6 +81,7 @@ addTexts('fr', (n) => ({
       ['Salles', ['🎁', 'arme, protection, potion, vie, torche ou énergie'], ['⛲', 'rend 4 ❤️ à tous ceux qui y sont, une fois'], ['Pièges', '3 dés, sauf pour l’éclaireur']],
       ['Pouvoirs (1 ✨)', ['🗡️ Guerrier', 'frappe tous les monstres de la salle'], ['🏹 Archer', 'tire avec trois dés de plus, à deux salles'], ['🌿 Guérisseuse', 'rend 3 ❤️ à toute la salle'], ['🔦 Éclaireur', 'deux actions de plus'], ['⚡ Chamane', 'foudroie tous les monstres en vue'], ['Énergie', 'un ✨ par monstre vaincu, trois au plus']],
       ['Monstres (⚔️ / 🛡️ / ❤️)', ['🕷️ Araignée', '1 / 0 / 1, rapide'], ['🐍 Serpent', '2 / 0 / 1'], ['🐆 Jaguar', '2 / 0 / 2, rapide'], ['💀 Momie', '2 / 1 / 3'], ['🗿 Statue', '3 / 2 / 4'], ['🐉 Amaru', '4 / 1, attaque plusieurs héros']],
+      ['Difficulté', 'Les monstres ont souvent plus de ❤️ et de ⚔️ que ci-dessus, selon la difficulté et la taille de l’équipe.'],
     ],
     HORDE: [
       ['But', 'Tous ensemble : prenez les quatre caisses 📦, une par immeuble, puis rejoignez l’hélicoptère 🚁. La partie est perdue si tout le monde est à terre.'],
@@ -176,6 +177,7 @@ addTexts('en', (n) => ({
       ['Rooms', ['🎁', 'weapon, protection, potion, life, torch or energy'], ['⛲', 'gives 4 ❤️ to all those inside, once'], ['Traps', '3 dice, except for the scout']],
       ['Powers (1 ✨)', ['🗡️ Warrior', 'strikes every monster in the room'], ['🏹 Archer', 'shoots with three more dice, up to two rooms away'], ['🌿 Healer', 'gives 3 ❤️ to the whole room'], ['🔦 Scout', 'two more actions'], ['⚡ Shaman', 'lightning on every monster in sight'], ['Energy', 'one ✨ per monster defeated, three at most']],
       ['Monsters (⚔️ / 🛡️ / ❤️)', ['🕷️ Spider', '1 / 0 / 1, fast'], ['🐍 Snake', '2 / 0 / 1'], ['🐆 Jaguar', '2 / 0 / 2, fast'], ['💀 Mummy', '2 / 1 / 3'], ['🗿 Statue', '3 / 2 / 4'], ['🐉 Amaru', '4 / 1, attacks several heroes']],
+      ['Difficulty', 'Monsters often have more ❤️ and ⚔️ than above, depending on the difficulty and the size of the team.'],
     ],
     HORDE: [
       ['Goal', 'All together: take the four crates 📦, one in each building, then reach the helicopter 🚁. The game is lost if everyone is down.'],

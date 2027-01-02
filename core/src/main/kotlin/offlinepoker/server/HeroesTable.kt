@@ -100,6 +100,7 @@ class HeroesTable(casino: TableContext) : SeatedTable(casino, 2, 6) {
             "actor" to if (over || waiting) null else seats[game.current],
             "current" to game.current,
             "actionsLeft" to game.actions,
+            "trophiesToWin" to Heroes.TROPHIES,
             "inspiration" to game.inspiration,
             "companies" to game.seats.map { one ->
                 mapOf(
@@ -107,6 +108,7 @@ class HeroesTable(casino: TableContext) : SeatedTable(casino, 2, 6) {
                     "cards" to one.hand.size,
                     "trophies" to one.trophies,
                     "guilds" to one.guilds,
+                    "complete" to one.complete,
                     "heroes" to one.company.map { mapOf("hero" to it.hero, "item" to it.item?.code, "used" to it.used, "fresh" to it.fresh, "guild" to it.guild) },
                 )
             },
