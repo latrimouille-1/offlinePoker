@@ -60,7 +60,7 @@ function seatStrip(ids, text, { acting = (id) => id === state.actor, out = () =>
   const strip = el('div', { className: 'es-players' }, ...ids.map((id, seat) =>
     el('button', { className: `es-seat${acting(id, seat) ? ' acting' : ''}${out(id, seat) ? ' out' : ''}`, disabled: !onclick, onclick: () => onclick(seat) },
       el('span', { className: 'name' }, seatToken(seat, id), ` ${shortName(id)}`),
-      el('span', {}, text(id, seat)))));
+      el('span', {}, ...[text(id, seat)].flat()))));
   strip.style.gridTemplateColumns = `repeat(${ids.length > 4 ? 4 : ids.length}, minmax(0, 1fr))`;
   return strip;
 }

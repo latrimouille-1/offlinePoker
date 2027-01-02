@@ -1,6 +1,14 @@
 # Offline Casino
 
-Ten games for up to 8 players: poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing, perudo, French tarot, chess and *La route de l'Inca*, a property trading game across Peru. Everyone sits around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
+Twenty-five games for up to 8 players, each on their own phone around the same table, or alone against bots, **without any Internet connection**:
+
+| | |
+|---|---|
+| Casino | poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing |
+| Cards and dice | French tarot, perudo, yams |
+| Board | The Pioneers, *La route de l'Inca* (a property trading game across Peru), petits chevaux, chess, checkers, Reversi, four in a row, sea battle |
+| Party | draw and guess, werewolf, petit bac |
+| Action | llama race, guinea pig war, bomb maze, snakes, family blocks |
 
 One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. Each player chooses French or English on their own phone.
 
@@ -10,9 +18,9 @@ One Android phone hosts the game. The other phones, iPhone or Android, install n
 2. On every other phone, scan the first QR code to join the Wi-Fi network, then the second one to open the game.
 3. The host taps *Ouvrir le casino*, then picks a game for everyone. *Changer de jeu*, in the menu, leads back to the hall.
 
-Everyone keeps the same chips from game to game. Leaving a game in the middle of a round cancels it and returns the bets.
+Everyone keeps the same chips from one casino game to the next. The other games do not use them. Leaving a game in the middle of a round cancels it and returns the bets.
 
-To play alone, or to complete the table, the host adds bots with *Ajouter un bot* or *Compléter la table*. They have three levels. No Wi-Fi is needed to play alone.
+To play alone, or to complete the table, the host adds bots with *Ajouter un bot* or *Compléter la table*. They have three levels, and play every game but draw and guess and petit bac. No Wi-Fi is needed to play alone.
 
 ### If something goes wrong
 
@@ -40,6 +48,16 @@ Each game has a help page, behind its *?* button.
 - **Roulette:** a single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the other bets 1 to 1.
 - **Chess:** the full rules, including castling, en passant, promotions, stalemate, draws by threefold repetition, by the fifty-move rule and for lack of material. The host picks the two players, or a bot, and the others watch. There is no clock. Chips are not used.
 - **La route de l'Inca:** buy famous sites of Peru, build houses and hotels, trade, and ruin the others. A property that is not bought is auctioned among everyone. There is no bonus for resting, and the game ends when only one player is left, or with the richest after the chosen number of rounds. It has its own money, and chips are not used. A bot takes the place of those who leave.
+- **Yams:** thirteen lines, three rolls, a bonus of 35 points from 63 in the upper part, and no bonus for a second yams.
+- **Petits chevaux:** one to four horses each. A 6 takes a horse out and gives another roll, landing on an opponent sends it back, and the exact count is needed to reach the top of the ladder.
+- **Checkers:** international rules on a hundred squares, with compulsory and longest captures, flying kings, and a draw after 25 quiet moves each.
+- **Sea battle:** ships of 5, 4, 3, 3 and 2 cells, which may touch. A hit gives another shot.
+- **The Pioneers:** for 3 or 4 players, up to 10 points, with a robber, ports, development cards, and trades with everyone. People have 25 seconds to answer an offer.
+- **Draw and guess:** three words to choose from and 90 seconds. Words are accepted in French and in English, without regard for accents.
+- **Werewolf:** 5 to 8 players, with one wolf, or two from 7 players, a seer, a witch, and a hunter from 6. A tied vote condemns nobody. Bots complete the village up to five.
+- **Petit bac:** six categories for the whole game. Once someone stops, 8 seconds are left. An answer is cancelled when more than half of the other players refuse it. Unique answers are worth 2 points, and shared ones 1.
+- **Guinea pig war:** 60 seconds per turn, weapons that dig the ground, and water that rises after ten rounds.
+- **Snakes, bomb maze, family blocks, llama race:** quick rounds whose wins are counted. Snakes and bombs run on the host's phone, while each phone runs its own blocks and llama.
 
 ## Security
 
@@ -60,8 +78,8 @@ The debug APK is signed with the key of the computer that built it. Android refu
 ## Code layout
 
 - `core/…/engine`: the rules of each game and the bots, with no dependency on Android or the network. Poker bots estimate their chances by simulating the rest of the hand, and are only given what a player in their seat could see
-- `core/…/server`: `Casino` (people, chips and the current game), one `Table` per game, and the HTTP server (`GameServer`). Phones follow the game by long polling, and only ever receive the cards they are allowed to see
-- `core/src/main/resources/web`: the interface, in plain JavaScript. Its texts are in `strings.fr.js` and `strings.en.js`
+- `core/…/server`: `Casino` (people, chips and the current game), one `Table` per game, and the HTTP server (`GameServer`). Phones follow the game by long polling, with a second, faster channel for drawings and action games (`frame` and `input` in `Table`), and only ever receive the cards they are allowed to see
+- `core/src/main/resources/web`: the interface, in plain JavaScript. Each game adds its function to `GAMES`, and action games also to `FRAMES` and `ARCADE`. The texts are in `strings.fr.js` and `strings.en.js`, and in one file per group for the later games
 - `app`: the Android app, which keeps the server running and shows the host's page
 
 Third-party code: [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) (BSD), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and [NoSleep.js](https://github.com/richtr/NoSleep.js) (MIT).

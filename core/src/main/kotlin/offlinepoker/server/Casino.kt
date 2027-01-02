@@ -200,6 +200,7 @@ class Casino(
             GameType.BOMBS -> BombsTable(context)
             GameType.BLOCKS -> BlocksTable(context)
             GameType.LLAMAS -> LlamasTable(context)
+            GameType.SETTLERS -> SettlersTable(context)
             GameType.CRITTERS -> CrittersTable(context)
             GameType.BATTLESHIP -> BattleshipTable(context, params("first"), params("second"))
             GameType.PERUDO -> {
