@@ -9,8 +9,29 @@ import kotlin.math.sin
 
 /** Teams of guinea pigs on a hill that their weapons dig away. Distances are in pixels, and y goes down. */
 class CritterWar(val teams: Int, perTeam: Int, private val random: Random) {
+    /** Each blast of a weapon has its [radius] and [damage]. Limited weapons are for one use per team. */
     enum class Weapon(val radius: Int, val damage: Int, val limited: Boolean) {
-        ROCKET(34, 45, false), GRENADE(38, 50, false), DYNAMITE(62, 80, true), CONDOR(26, 32, true)
+        ROCKET(34, 45, false), GRENADE(38, 50, false),
+
+        /** Does little harm, but throws far away, and is not pushed by the wind nor pulled down much. */
+        SPIT(22, 15, false),
+
+        /** Digs a tunnel where it lands. */
+        POTATO(20, 15, false),
+
+        /** Bursts into smaller ones. */
+        CORN(22, 25, true), DYNAMITE(62, 80, true), CONDOR(26, 32, true),
+
+        /** Shakes the enemies, wherever they are. */
+        QUAKE(0, 15, true),
+
+        /** Takes the critter elsewhere. */
+        PORTAL(0, 0, true),
+
+        /** Gives some health back. */
+        TEA(0, 0, true);
+
+        val aimed get() = this !in listOf(CONDOR, QUAKE, PORTAL, TEA)
     }
 
     /** ([x], [y]) is between the feet. */
@@ -124,7 +145,7 @@ class CritterWar(val teams: Int, perTeam: Int, private val random: Random) {
     fun aim(weapon: Weapon, degrees: Int, power: Int): Pair<List<Int>, Pair<Int, Int>?> {
         val critter = critters[active]
         val angle = degrees * PI / 180
-        val speed = power * (if (weapon == Weapon.DYNAMITE) 2.0 else 4.3)
+        val speed = power * (if (weapon == Weapon.DYNAMITE) 2.0 else if (weapon == Weapon.SPIT) 5.5 else 4.3)
         return fly(weapon, critter.x + cos(angle) * 12, critter.y - 8 - sin(angle) * 12, cos(angle) * speed, -sin(angle) * speed)
     }
 
@@ -139,7 +160,7 @@ class CritterWar(val teams: Int, perTeam: Int, private val random: Random) {
         var time = 0
         while (time < fuse) {
             time += PATH_MS
-            vy += GRAVITY * PATH_MS / 1000
+            vy += GRAVITY * PATH_MS / 1000 * if (weapon == Weapon.SPIT) 0.3 else 1.0
             if (weapon == Weapon.ROCKET) vx += wind * 6.0 * PATH_MS / 1000
             val parts = maxOf(1, (hypot(vx, vy) * PATH_MS / 1000 / 2).toInt())
             for (i in 1..parts) {
@@ -175,11 +196,68 @@ class CritterWar(val teams: Int, perTeam: Int, private val random: Random) {
     }
 
     fun fire(weapon: Weapon, degrees: Int, power: Int): Event {
+        if (!weapon.aimed) throw IllegalMoveException("ILLEGAL_MOVE")
         check(weapon)
         critters[active].facing = if (cos(degrees * PI / 180) >= 0) 1 else -1
         val (path, end) = aim(weapon, degrees.coerceIn(-90, 270), power.coerceIn(5, 100))
         val shot = Flight(-1, 0, path)
-        return burst(weapon, listOf(shot), listOfNotNull(end?.let { (x, y) -> Blast(x, y, weapon.radius, shot.end) }))
+        if (end == null) return burst(weapon, listOf(shot), emptyList())
+        val first = Blast(end.first, end.second, weapon.radius, shot.end)
+        return when (weapon) {
+            Weapon.POTATO -> burst(weapon, listOf(shot), listOf(first) + tunnel(path, first))
+            Weapon.CORN -> {
+                val grains = (-2..2).map { Flight(-1, shot.end, scatter(first, it)) }
+                burst(weapon, listOf(shot) + grains, listOf(first) + grains.filter { it.path.last() <= water }.map { Blast(it.path[it.path.size - 2], it.path.last(), weapon.radius, it.end) })
+            }
+            else -> burst(weapon, listOf(shot), listOf(first))
+        }
+    }
+
+    /** The blasts that follow the first one, in the direction of the end of [path]. */
+    private fun tunnel(path: List<Int>, first: Blast): List<Blast> {
+        val (x, y) = path.takeLast(6).take(2)
+        val (dx, dy) = first.x - x to first.y - y
+        val length = hypot(dx.toDouble(), dy.toDouble()).coerceAtLeast(1.0)
+        return (1..4).map { Blast((first.x + dx / length * 20 * it).toInt(), (first.y + dy / length * 20 * it).toInt(), first.radius, first.at + it * 160) }
+    }
+
+    /** The course of one of the grains thrown up by [blast]. */
+    private fun scatter(blast: Blast, number: Int): List<Int> {
+        var y = blast.y
+        while (y > blast.y - 40 && isSolid(blast.x, y)) y--
+        return fly(Weapon.CORN, blast.x.toDouble(), y - 2.0, number * 38.0, -125.0).first
+    }
+
+    /** Shakes the ground under everyone but the team that plays. */
+    fun quake(): Event {
+        check(Weapon.QUAKE)
+        val shaken = critters.indices.filter { critters[it].alive && critters[it].team != team }
+        val pushes = shaken.associateWith { (random.nextInt(161) - 80.0) to -150.0 - random.nextInt(60) }
+        return tumble(pushes, 500, Weapon.QUAKE, damages = shaken.associateWith { Weapon.QUAKE.damage }.toMutableMap())
+    }
+
+    /** Whether there is a dry place to land on at [x]. */
+    fun canLand(x: Int) = x in 5 until WIDTH - 5 && top(x) < water - 5
+
+    fun teleport(x: Int): Event {
+        if (!canLand(x)) throw IllegalMoveException("ILLEGAL_MOVE")
+        check(Weapon.PORTAL)
+        val critter = critters[active]
+        val from = listOf(critter.x.toInt(), critter.y.toInt())
+        critter.x = x.toDouble()
+        critter.y = top(x).toDouble()
+        val to = listOf(x, critter.y.toInt())
+        return Event(Weapon.PORTAL, emptyList(), emptyList(), listOf(Flight(active, 0, List(15) { from }.flatten() + List(15) { to }.flatten())), emptyMap())
+    }
+
+    /** What is given back is a negative damage. */
+    fun drink(): Event {
+        val critter = critters[active]
+        if (critter.health >= 100) throw IllegalMoveException("ILLEGAL_MOVE")
+        check(Weapon.TEA)
+        val gain = minOf(TEA_HEALTH, 100 - critter.health)
+        critter.health += gain
+        return Event(Weapon.TEA, emptyList(), emptyList(), emptyList(), mapOf(active to -gain))
     }
 
     /** The condor drops its stones on both sides of [x]. */
@@ -208,14 +286,14 @@ class CritterWar(val teams: Int, perTeam: Int, private val random: Random) {
         val pushes = mutableMapOf<Int, Pair<Double, Double>>()
         val damages = mutableMapOf<Int, Int>()
         for (blast in blasts) {
-            dig(blast)
+            if (weapon != Weapon.SPIT) dig(blast)
             for ((i, critter) in critters.withIndex()) {
                 val effect = effect(critter, blast.x, blast.y, blast.radius)
                 if (!critter.alive || effect <= 0) continue
                 damages.merge(i, (weapon.damage * minOf(1.0, effect * 1.35)).toInt(), Int::plus)
                 val distance = hypot(critter.x - blast.x, critter.y - 7 - blast.y).coerceAtLeast(1.0)
                 val (vx, vy) = pushes[i] ?: (0.0 to 0.0)
-                val force = 90 + 210 * effect
+                val force = (90 + 210 * effect) * if (weapon == Weapon.SPIT) 1.6 else if (blasts.size > 1) 0.6 else 1.0
                 pushes[i] = vx + (critter.x - blast.x) / distance * force to vy + (critter.y - 7 - blast.y) / distance * force - 70 * effect
             }
         }
@@ -304,6 +382,7 @@ class CritterWar(val teams: Int, perTeam: Int, private val random: Random) {
         const val GROUND_STEP = 8
         const val PATH_MS = 40
         private const val GRAVITY = 210.0
+        private const val TEA_HEALTH = 50
 
         /** Turns of each team before the water rises. */
         private const val RISING_AFTER = 10
@@ -317,16 +396,23 @@ object CritterBot {
         val enemies = war.critters.filter { it.alive && it.team != war.team }
         fun judge(x: Int, y: Int, weapon: CritterWar.Weapon): Double {
             var score = 0.0
+            // The corn and the potato blast several times around the same place.
+            val (radius, strength) = when (weapon) {
+                CritterWar.Weapon.CORN -> 45 to 55
+                CritterWar.Weapon.POTATO -> 30 to 40
+                else -> weapon.radius to weapon.damage
+            }
             for (critter in war.critters) {
                 if (!critter.alive) continue
-                val damage = weapon.damage * minOf(1.0, war.effect(critter, x, y, weapon.radius) * 1.35)
+                val damage = strength * minOf(1.0, war.effect(critter, x, y, radius) * 1.35)
                 score += if (critter.team == war.team) -2 * damage else minOf(damage, critter.health.toDouble()) + if (damage >= critter.health) 30 else 0
             }
             return score - enemies.minOf { hypot(it.x - x, it.y - y) } / 50
         }
         var best = Triple(CritterWar.Weapon.ROCKET, if (me.facing > 0) 45 else 135, 60)
         var bestScore = -60.0
-        val weapons = war.weapons(war.team) - CritterWar.Weapon.CONDOR
+        val owned = war.weapons(war.team)
+        val weapons = owned.filter { it.aimed }
         repeat(when (level) { BotLevel.EASY -> 30; BotLevel.NORMAL -> 90; BotLevel.HARD -> 220 }) {
             val weapon = weapons.random(random)
             val degrees = random.nextInt(200) - 10
@@ -338,7 +424,14 @@ object CritterBot {
                 best = Triple(weapon, degrees, power)
             }
         }
-        if (CritterWar.Weapon.CONDOR in war.weapons(war.team) && bestScore < 20 && random.nextInt(2) == 0) return war.strike(enemies.random(random).x.toInt())
+        if (bestScore < 20) {
+            if (CritterWar.Weapon.TEA in owned && me.health <= 50) return war.drink()
+            // Away from the water.
+            val dry = (20 until CritterWar.WIDTH step 20).filter(war::canLand)
+            if (CritterWar.Weapon.PORTAL in owned && me.y > war.water - 25 && dry.isNotEmpty()) return war.teleport(dry.random(random))
+            if (CritterWar.Weapon.QUAKE in owned && enemies.size > 1 && random.nextInt(2) == 0) return war.quake()
+            if (CritterWar.Weapon.CONDOR in owned && random.nextInt(2) == 0) return war.strike(enemies.random(random).x.toInt())
+        }
         val shake = when (level) { BotLevel.EASY -> 7; BotLevel.NORMAL -> 3; BotLevel.HARD -> 1 }
         fun error() = random.nextInt(2 * shake + 1) - shake
         return war.fire(best.first, best.second + error(), (best.third + error()).coerceIn(5, 100))

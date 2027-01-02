@@ -245,6 +245,29 @@ class ArcadeGamesTest {
     }
 
     @Test
+    fun everyWeaponDoesItsWork() {
+        for (weapon in CritterWar.Weapon.entries.filter { it.aimed }) {
+            val war = CritterWar(2, 3, Random(4))
+            val event = war.fire(weapon, if (weapon == CritterWar.Weapon.SPIT) -40 else 60, 45)
+            val blasts = when (weapon) { CritterWar.Weapon.POTATO -> 5; CritterWar.Weapon.CORN -> 6; else -> 1 }
+            assertEquals(blasts, event.blasts.size, weapon.name)
+            assertEquals(if (weapon == CritterWar.Weapon.SPIT) 0 else blasts, war.holes.size)
+            if (weapon.limited) assertFailsWith<IllegalMoveException> { war.fire(weapon, 60, 45) }
+        }
+        val war = CritterWar(2, 3, Random(4))
+        assertFailsWith<IllegalMoveException> { war.drink() }
+        assertFailsWith<IllegalMoveException> { war.fire(CritterWar.Weapon.TEA, 0, 10) }
+        val me = war.critters[war.active]
+        me.health = 30
+        war.drink()
+        assertEquals(80, me.health)
+        war.teleport(400)
+        assertTrue(me.x == 400.0 && war.isSolid(400, me.y.toInt()) && !war.isSolid(400, me.y.toInt() - 1))
+        war.quake()
+        assertTrue(war.critters.all { it.team == war.team || it.health <= 85 })
+    }
+
+    @Test
     fun aCritterGameEndsAtTheTable() {
         val token = open(GameType.CRITTERS, 3)
         var steps = 0

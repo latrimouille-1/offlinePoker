@@ -18,6 +18,7 @@ class SettlersTable(casino: TableContext) : SeatedTable(casino, 3, 4) {
     }
 
     override val over get() = game.phase == Phase.OVER
+    override val outcome get() = if (over) Outcome(seated, setOf(game.winner), seats.indices.map(game::points)) else null
 
     override fun begin() {
         game = Settlers(seats.size, casino.random)

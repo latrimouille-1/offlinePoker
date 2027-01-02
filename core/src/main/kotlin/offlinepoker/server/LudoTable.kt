@@ -15,6 +15,7 @@ class LudoTable(casino: TableContext, private val horses: Int, private val rollD
     }
 
     override val over get() = game.winner >= 0
+    override val outcome get() = if (over) Outcome(seated, setOf(game.winner)) else null
 
     override fun begin() {
         game = Ludo(seats.size, horses, rollDie, casino.random.nextInt(seats.size))

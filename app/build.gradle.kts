@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.latrimouille1.offlinepoker"
         minSdk = 24
         targetSdk = 34
-        versionCode = 14
-        versionName = "3.0"
+        versionCode = 15
+        versionName = "3.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -62,6 +62,7 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
                 "/api/state" -> ok(casino.awaitState(token, host, number("since"), LONG_POLL_MS))
                 "/api/live" -> ok(casino.awaitFrame(token, number("since"), FRAME_WAIT_MS))
                 "/api/tarot-statistics" -> ok(casino.tarotStatistics())
+                "/api/log" -> ok(casino.sessionLog())
                 "/api/addresses" -> {
                     requireHost(host)
                     ok(mapOf("urls" to LocalAddresses.list().map { "http://$it:$listeningPort/" }))

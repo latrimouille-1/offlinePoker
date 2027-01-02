@@ -79,6 +79,18 @@ class Casino(
 
     private val tarotSheet = TarotSheet()
 
+    /** Tarot keeps its own sheet, but the log also tells who won each time. */
+    private val log = SessionLog(clock)
+
+    /** Whether the game that has just ended is already in the log. */
+    private var logged = false
+
+    /** Chips or points of everyone when they sat down at the table. */
+    private var before = emptyMap<Member, Int>()
+
+    private fun wealth(member: Member) =
+        if (game == GameType.TAROT) tarotSheet.points(member) else member.stack - settings.startingStack * member.rebuys
+
     fun isHost(key: String?) = key == hostKey
 
     // ---- People ----
@@ -194,7 +206,9 @@ class Casino(
             GameType.CHECKERS -> DuelTable(context, params("first"), params("second"), ::Checkers)
             GameType.REVERSI -> DuelTable(context, params("first"), params("second"), ::Reversi)
             GameType.DRAWING -> DrawingTable(context, option("turnsEach", 2, 1..5))
-            GameType.WEREWOLF -> WerewolfTable(context)
+            GameType.WEREWOLF -> WerewolfTable(context, option("villagers", 8, 5..8))
+            GameType.SEVEN -> SevenTable(context, false, option("target", 200, 50..500))
+            GameType.SEVEN_REVENGE -> SevenTable(context, true, option("target", 200, 50..500))
             GameType.CATEGORIES -> CategoriesTable(context, option("letters", 5, 1..10), option("seconds", 90, 30..300))
             GameType.SNAKES -> SnakesTable(context)
             GameType.BOMBS -> BombsTable(context)
@@ -209,6 +223,8 @@ class Casino(
             }
         }
         game = newGame
+        logged = false
+        before = members.associateWith(::wealth)
         tableNumber++
         changed()
     }
@@ -243,6 +259,8 @@ class Casino(
     // ---- State ----
 
     fun tarotStatistics(): Map<String, Any?> = synchronized(lock) { tarotSheet.describe() }
+
+    fun sessionLog(): Map<String, Any?> = synchronized(lock) { log.describe() }
 
     /** Waits until the state differs from [since] or [timeoutMs] elapses, then describes it. */
     fun awaitState(token: String?, hostKey: String?, since: Long, timeoutMs: Long): Map<String, Any?> =
@@ -330,8 +348,15 @@ class Casino(
     private fun currentTable() = table ?: throw GameException("WRONG_PHASE")
 
     private fun closeTable() {
+        val game = game
+        if (game in CHIP_GAMES || game == GameType.TAROT) {
+            // Those who came during the game started with nothing won.
+            log.addGains(game!!, if (game == GameType.TAROT) "POINTS" else "CHIPS", members.map {
+                it to wealth(it) - (before[it] ?: if (game == GameType.TAROT) 0 else settings.startingStack)
+            })
+        }
         table = null
-        game = null
+        this.game = null
         members.removeAll { it.removed }
         context.newTurn()
     }
@@ -343,6 +368,7 @@ class Casino(
             it.rebuys = 0
         }
         tarotSheet.clear()
+        log.clear()
     }
 
     private fun checkTurn(params: Params) {
@@ -365,6 +391,9 @@ class Casino(
     }
 
     private fun changed() {
+        val outcome = table?.outcome
+        if (outcome != null && !logged) log.add(game!!, outcome)
+        logged = outcome != null
         version++
         lock.notifyAll()
     }
@@ -381,6 +410,7 @@ class Casino(
             "you" to viewer?.id,
             "startingStack" to settings.startingStack,
             "minimumBet" to settings.smallBlind,
+            "logStarted" to !log.isBlank,
             "tarotStarted" to !tarotSheet.isBlank,
             "canRebuy" to (viewer != null && canRebuy(viewer)),
             "players" to members.map { member ->
@@ -397,6 +427,9 @@ class Casino(
     }
 
     companion object {
+        private val CHIP_GAMES = setOf(
+            GameType.POKER, GameType.BLACKJACK, GameType.ROULETTE, GameType.BACCARAT, GameType.SIC_BO, GameType.HORSES, GameType.PERUDO,
+        )
         const val MAX_PLAYERS = 8
         const val MAX_NAME_LENGTH = 12
         const val MAX_STACK = 100_000_000

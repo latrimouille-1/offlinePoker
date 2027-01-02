@@ -65,6 +65,7 @@
       <h2 data-text="wallets"></h2>
       <ul id="hall-players" class="player-list"></ul>
       <div id="hall-rebuy" class="stack"></div>
+      <button id="hall-log" data-text="sessionLog" hidden></button>
       <button id="hall-stats" class="open-stats" data-text="tarotStatistics" hidden></button>
     </section>
   </main>
@@ -273,6 +274,14 @@
     </div>
   </div>
 
+  <div id="log" class="overlay" hidden>
+    <div class="sheet form-screen">
+      <button id="close-log" data-text="close"></button>
+      <h1 data-text="sessionLog"></h1>
+      <div id="log-body" class="stack"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="alert" hidden></div>
 
   <script src="vendor/qrcode.js"></script>
@@ -283,6 +292,7 @@
   <script src="strings.party.js"></script>
   <script src="strings.action.js"></script>
   <script src="strings.settlers.js"></script>
+  <script src="strings.seven.js"></script>
   <script src="app.js"></script>
   <script src="common.js"></script>
   <script src="live.js"></script>
@@ -302,6 +312,8 @@
   <script src="duel.js"></script>
   <script src="battleship.js"></script>
   <script src="yams.js"></script>
+  <script src="seven.js"></script>
+  <script src="log.js"></script>
   <script src="ludo.js"></script>
   <script src="drawing.js"></script>
   <script src="categories.js"></script>

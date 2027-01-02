@@ -115,7 +115,7 @@ const displayName = (player) => (player.id === state.you ? `${player.name} (${T.
 const GAMES = {};
 const CATEGORIES = {
   CASINO: ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES'],
-  CARDS: ['TAROT', 'PERUDO', 'YAMS'],
+  CARDS: ['TAROT', 'SEVEN', 'SEVEN_REVENGE', 'PERUDO', 'YAMS'],
   BOARDS: ['SETTLERS', 'ESTATES', 'LUDO', 'CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'],
   PARTY: ['DRAWING', 'WEREWOLF', 'CATEGORIES'],
   ACTION: ['LLAMAS', 'CRITTERS', 'BOMBS', 'SNAKES', 'BLOCKS'],
@@ -188,6 +188,7 @@ function renderHall() {
       el('span', {}, displayName(player), player.rebuys > 0 && el('span', { className: 'hint' }, ` · ${T.rebuys(player.rebuys)}`)),
       el('span', {}, `${T.number(player.stack)} `, gainNode(gain(player))))));
   $('hall-stats').hidden = !state.tarotStarted;
+  $('hall-log').hidden = !state.logStarted;
   $('hall-rebuy').replaceChildren(...(state.canRebuy ? [rebuyButton()] : []));
 }
 
@@ -201,8 +202,11 @@ const PAIR_GAMES = ['CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'
 
 /** Simple choices, as [parameter, name of its text, values with their texts, default value]. */
 const MORE_OPTIONS = {
+  SEVEN: () => sevenOptions(),
+  SEVEN_REVENGE: () => sevenOptions(),
   LUDO: () => [['horses', 'horsesEach', [1, 2, 3, 4].map((count) => [count, String(count)]), 2]],
   DRAWING: () => [['turnsEach', 'turnsEach', [1, 2, 3].map((count) => [count, String(count)]), 2]],
+  WEREWOLF: () => [['villagers', 'villageSize', [8, 7, 6, 5].map((count) => [count, String(count)]), 8]],
   CATEGORIES: () => [
     ['letters', 'letterCount', [3, 5, 8].map((count) => [count, String(count)]), 5],
     ['seconds', 'secondsPerLetter', [60, 90, 120].map((count) => [count, T.seconds(count)]), 90],
@@ -210,7 +214,7 @@ const MORE_OPTIONS = {
 };
 const optionsId = (game) => GAME_OPTIONS[game] || (PAIR_GAMES.includes(game) ? 'chess-options' : MORE_OPTIONS[game] ? 'more-options' : null);
 /** Without bets to give back, leaving loses the game in progress. */
-const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.PARTY, 'YAMS', 'CRITTERS'];
+const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.PARTY, 'YAMS', 'SEVEN', 'SEVEN_REVENGE', 'CRITTERS'];
 let sheetGame = null;
 let sheetPlace = null;
 
@@ -540,6 +544,8 @@ for (const node of document.querySelectorAll('.open-help')) {
 }
 $('close-sheet').onclick = closeSheet;
 for (const node of document.querySelectorAll('.open-stats')) node.onclick = () => openStatistics();
+$('hall-log').onclick = () => openLog();
+$('close-log').onclick = () => { $('log').hidden = true; };
 $('close-stats').onclick = () => { $('stats').hidden = true; };
 $('game-options').onsubmit = (event) => {
   event.preventDefault();

@@ -30,6 +30,7 @@ class DrawingTable(casino: TableContext, private val turnsEach: Int) : SeatedTab
     }
 
     override val over get() = phase == Phase.RESULT
+    override val outcome get() = if (over) Outcome.best(seated, scores.toList()) else null
     private val drawer get() = turnIndex % seats.size
     override val frameNumber get() = page * PAGE + strokes.size
 

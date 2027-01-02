@@ -14,6 +14,7 @@ abstract class ArenaTable(casino: TableContext, maximumSeats: Int) : SeatedTable
     private var winner = -1
 
     final override val over get() = phase == Phase.RESULT
+    final override val outcome get() = if (over) Outcome(seated, setOf(winner) - -1) else null
     final override val frameNumber get() = frames
 
     protected fun frameChanged() {

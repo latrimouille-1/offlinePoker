@@ -10,6 +10,7 @@ enum class GameType {
     POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO, TAROT, CHESS, ESTATES,
     YAMS, LUDO, CONNECT_FOUR, CHECKERS, REVERSI, BATTLESHIP,
     DRAWING, WEREWOLF, CATEGORIES,
+    SEVEN, SEVEN_REVENGE,
     SNAKES, BOMBS, BLOCKS, LLAMAS, CRITTERS, SETTLERS,
 }
 
@@ -66,6 +67,9 @@ typealias Thought = () -> (() -> Unit)
 abstract class Table(protected val casino: TableContext) {
     /** The fewest chips needed to take part. Below that, a player may rebuy. */
     abstract val minimumStack: Int
+
+    /** How the game that has just ended did, for the log of the evening, or null while it goes on. */
+    open val outcome: Outcome? get() = null
 
     /** Plays for [member]. The casino has already refused outdated taps. */
     abstract fun act(member: Member, params: Params)

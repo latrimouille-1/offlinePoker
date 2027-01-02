@@ -23,12 +23,18 @@ addTexts('fr', (n) => ({
   rush: 'Foncer',
   llamaHint: 'Une herbe 🌿 sert à cracher sur le lama juste devant, ou à foncer.',
   spitOn: 'Beurk !',
-  weapons: { ROCKET: 'Roquette', GRENADE: 'Noix de coco', DYNAMITE: 'Dynamite', CONDOR: 'Condor' },
+  weapons: {
+    ROCKET: 'Roquette', GRENADE: 'Noix de coco', SPIT: 'Crachat de lama', POTATO: 'Patate foreuse', CORN: 'Maïs explosif',
+    DYNAMITE: 'Dynamite', CONDOR: 'Condor', QUAKE: 'Colère de la Pachamama', PORTAL: 'Portail inca', TEA: 'Maté de coca',
+  },
+  weaponHints: {
+    ROCKET: 'explose au contact', GRENADE: 'rebondit 3 s', SPIT: 'pousse très fort', POTATO: 'creuse un tunnel', CORN: 'éclate en pop-corn',
+    DYNAMITE: 'à lancer de près', CONDOR: 'touchez où frapper', QUAKE: 'secoue les ennemis', PORTAL: 'touchez où aller', TEA: 'rend 50 points de vie',
+  },
   angle: 'Angle',
   power: 'Force',
   fire: 'Feu !',
   wind: 'Vent',
-  condorHint: 'Touchez le terrain à l’endroit visé.',
   help: {
     SNAKES: [
       ['But', 'Être le dernier serpent en vie.'],
@@ -58,8 +64,11 @@ addTexts('fr', (n) => ({
       ['But', 'Garder le dernier cuy (cochon d’Inde) en vie.'],
       ['À votre tour', 'Déplacez votre cuy, puis tirez une fois, en 60 secondes. Pour viser, réglez l’angle et la force, ou glissez le doigt depuis le cuy. Glissez ailleurs pour regarder autour.',
         'Les explosions creusent le terrain. Tomber de haut fait mal, et tomber à l’eau est fatal. Après dix tours, l’eau monte.'],
-      ['Armes', ['🚀 Roquette', 'explose au contact, poussée par le vent'], ['🥥 Noix de coco', 'rebondit, explose après 3 s'],
-        ['🧨 Dynamite', 'très forte, lancée de près, une par partie'], ['🦅 Condor', 'cinq pierres où vous voulez, une fois par partie']],
+      ['Armes illimitées', ['🚀 Roquette', 'explose au contact, poussée par le vent'], ['🥥 Noix de coco', 'rebondit, explose après 3 s'],
+        ['🦙 Crachat de lama', 'vole presque droit, blesse peu, pousse très fort'], ['🥔 Patate foreuse', 'creuse un tunnel dans sa direction']],
+      ['Une fois par équipe', ['🌽 Maïs explosif', 'éclate en cinq pop-corns'], ['🧨 Dynamite', 'très forte, lancée de près'],
+        ['🦅 Condor', 'cinq pierres où vous voulez'], ['🌋 Pachamama', 'la terre secoue tous les ennemis'],
+        ['🌀 Portail inca', 'vous emmène où vous voulez'], ['🧉 Maté de coca', 'rend 50 points de vie']],
     ],
   },
 }));
@@ -87,12 +96,18 @@ addTexts('en', (n) => ({
   rush: 'Rush',
   llamaHint: 'A herb 🌿 lets you spit at the llama just ahead, or rush.',
   spitOn: 'Yuck!',
-  weapons: { ROCKET: 'Rocket', GRENADE: 'Coconut', DYNAMITE: 'Dynamite', CONDOR: 'Condor' },
+  weapons: {
+    ROCKET: 'Rocket', GRENADE: 'Coconut', SPIT: 'Llama spit', POTATO: 'Drilling potato', CORN: 'Exploding corn',
+    DYNAMITE: 'Dynamite', CONDOR: 'Condor', QUAKE: 'Wrath of Pachamama', PORTAL: 'Inca portal', TEA: 'Coca tea',
+  },
+  weaponHints: {
+    ROCKET: 'explodes on contact', GRENADE: 'bounces for 3 s', SPIT: 'pushes very hard', POTATO: 'digs a tunnel', CORN: 'bursts into popcorn',
+    DYNAMITE: 'throw it nearby', CONDOR: 'tap where to strike', QUAKE: 'shakes the enemies', PORTAL: 'tap where to go', TEA: 'gives 50 health back',
+  },
   angle: 'Angle',
   power: 'Power',
   fire: 'Fire!',
   wind: 'Wind',
-  condorHint: 'Tap the place to strike.',
   help: {
     SNAKES: [
       ['Goal', 'Be the last snake alive.'],
@@ -122,8 +137,11 @@ addTexts('en', (n) => ({
       ['Goal', 'Keep the last guinea pig alive.'],
       ['On your turn', 'Move your guinea pig, then fire once, within 60 seconds. To aim, set the angle and the power, or drag from the guinea pig. Drag elsewhere to look around.',
         'Explosions dig the ground. Falling from high up hurts, and falling into the water is fatal. After ten rounds, the water rises.'],
-      ['Weapons', ['🚀 Rocket', 'explodes on contact, pushed by the wind'], ['🥥 Coconut', 'bounces, explodes after 3 s'],
-        ['🧨 Dynamite', 'very strong, thrown nearby, one per game'], ['🦅 Condor', 'five stones wherever you want, once per game']],
+      ['Unlimited weapons', ['🚀 Rocket', 'explodes on contact, pushed by the wind'], ['🥥 Coconut', 'bounces, explodes after 3 s'],
+        ['🦙 Llama spit', 'flies almost straight, hurts little, pushes very hard'], ['🥔 Drilling potato', 'digs a tunnel the way it flies']],
+      ['Once per team', ['🌽 Exploding corn', 'bursts into five pieces of popcorn'], ['🧨 Dynamite', 'very strong, thrown nearby'],
+        ['🦅 Condor', 'five stones wherever you want'], ['🌋 Pachamama', 'the earth shakes all the enemies'],
+        ['🌀 Inca portal', 'takes you wherever you want'], ['🧉 Coca tea', 'gives 50 health back']],
     ],
   },
 }));

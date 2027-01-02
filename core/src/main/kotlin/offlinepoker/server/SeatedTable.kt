@@ -14,6 +14,10 @@ abstract class SeatedTable(
     override val minimumStack = 0
     protected var seats = emptyList<String>()
         private set
+
+    /** Those in [seats], who stay in this list even if they leave. */
+    protected var seated = emptyList<Member>()
+        private set
     protected var continuesAt = 0L
     protected var round = 0
         private set
@@ -33,7 +37,8 @@ abstract class SeatedTable(
         if (present.size < minimumSeats) throw GameException("NOT_ENOUGH_PEOPLE")
         val chosen = present.sortedWith(compareBy({ it.isBot }, { gamesPlayed[it.id] ?: 0 })).take(maximumSeats)
         chosen.forEach { gamesPlayed.merge(it.id, 1, Int::plus) }
-        seats = casino.members.filter { it in chosen }.map { it.id }
+        seated = casino.members.filter { it in chosen }
+        seats = seated.map { it.id }
         round++
         begin()
     }

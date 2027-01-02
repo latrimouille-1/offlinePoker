@@ -18,6 +18,7 @@ class ChessTable(casino: TableContext, white: String?, black: String?) : PairTab
 
     private val actorId get() = if (game.position.whiteToMove) firstId else secondId
     override val over get() = game.end != null
+    override val winnerId get() = game.whiteWon?.let { if (it) firstId else secondId }
 
     override fun begin() {
         game = ChessGame()
@@ -102,7 +103,7 @@ class ChessTable(casino: TableContext, white: String?, black: String?) : PairTab
             "lastMove" to game.moves.lastOrNull()?.let(ChessPosition::code),
             "moveCount" to game.moves.size,
             "end" to game.end,
-            "winner" to game.whiteWon?.let { if (it) firstId else secondId },
+            "winner" to winnerId,
             "drawOfferedBy" to drawOfferedBy,
             "mayOfferDraw" to (plays && mayOfferDraw(viewer!!.id)),
             "actions" to if (!over && viewer?.id == actorId) game.legalMoves.map(ChessPosition::code) else null,

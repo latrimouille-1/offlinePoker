@@ -624,7 +624,7 @@ input, select {
 .villager.chosen { border-color: var(--gold); background: var(--felt-light); }
 .villager .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .voters { position: absolute; right: 4px; bottom: 3px; }
-.role-card { display: grid; gap: 4px; min-height: 66px; }
+.role-card { display: grid; gap: 4px; min-height: 66px; flex-shrink: 0; }
 .role-card span { font-weight: 400; }
 
 /* Games that move all the time */
@@ -659,7 +659,8 @@ input, select {
 .llama-others span { white-space: nowrap; }
 .controls .ranking { line-height: 1.5; }
 .weapons [aria-pressed=true] { background: var(--gold); border-color: var(--gold); }
-.weapons button { min-height: 42px !important; padding: 0; font-size: 1.2rem; }
+.controls .weapons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.weapons button { min-height: 36px !important; padding: 0; font-size: 1.15rem; }
 .aim { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; font-size: .9rem; }
 .aim input { width: 100%; min-height: 32px; accent-color: var(--gold); }
 .war-moves { display: grid; grid-template-columns: 1fr 1fr 1fr 2fr; gap: 6px; }
@@ -688,3 +689,34 @@ button.resource { min-height: 44px; border: 1px solid var(--line); }
 .island-cards { display: grid; gap: 6px; }
 .island-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .island-card .hint { display: block; text-align: left; }
+
+/* Seven different cards */
+.stage.sv-stage { gap: 4px; }
+.sv-stage.many .sv-row { grid-template-columns: 84px 1fr auto; min-height: 44px; padding: 2px 6px; }
+.sv-stage.many .sv-hand { grid-column: 2; grid-row: 1; }
+.sv-stage.many .sv-card { width: 25px; height: 25px; }
+.sv-stage.many .sv-points { grid-column: 3; text-align: right; font-size: .78rem; }
+.sv-row { flex-shrink: 0; }
+.sv-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; min-height: 54px; padding: 3px 8px; text-align: left; font-weight: 400; background: var(--felt-dark); border: 2px solid transparent; border-radius: 10px; }
+.sv-row .name { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-row.acting { border-color: var(--gold); }
+.sv-row.open { border-color: var(--text); background: var(--felt-light); }
+.sv-row.busted .sv-hand { opacity: .45; }
+.sv-points { font-size: .85rem; white-space: nowrap; }
+.sv-hand { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; min-height: 28px; }
+.sv-card { display: inline-grid; place-items: center; box-sizing: border-box; width: 30px; min-width: 0; height: 28px; min-height: 0; padding: 0; border: 2px solid hsl(var(--hue, 0) 60% 35%); border-radius: 5px; background: var(--card); color: hsl(var(--hue, 0) 70% 26%); font-size: .85rem; font-weight: 800; }
+.sv-card.good { border-color: #1c8a4b; background: #d8f3e1; color: #0c4f28; }
+.sv-card.bad { border-color: #b3261e; background: #fbdcd9; color: #7d1610; }
+.sv-card.action { border-color: #5a3a9a; background: #e7defa; color: #38206d; }
+button.sv-card { box-shadow: 0 0 0 2px var(--gold); }
+.sv-card.chosen { background: var(--gold); transform: translateY(-3px); }
+.sv-card.fresh { animation: sv-turn .35s; }
+.sv-use { display: flex; align-items: center; justify-content: center; gap: 10px; }
+@keyframes sv-turn { from { transform: rotateY(90deg); } }
+
+/* Log of the evening */
+.log-entry h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; }
+.log-entry ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.log-entry li { display: flex; justify-content: space-between; gap: 8px; line-height: 1.7; }
+.log-entry .won { font-weight: 700; }
+.werewolf-stage { overflow-y: auto; }

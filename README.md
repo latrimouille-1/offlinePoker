@@ -1,11 +1,11 @@
 # Offline Casino
 
-Twenty-five games for up to 8 players, each on their own phone around the same table, or alone against bots, **without any Internet connection**:
+Twenty-seven games for up to 8 players, each on their own phone around the same table, or alone against bots, **without any Internet connection**:
 
 | | |
 |---|---|
 | Casino | poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing |
-| Cards and dice | French tarot, perudo, yams |
+| Cards and dice | French tarot, lucky streak of 7 and its nastier sequel, perudo, yams |
 | Board | The Pioneers, *La route de l'Inca* (a property trading game across Peru), petits chevaux, chess, checkers, Reversi, four in a row, sea battle |
 | Party | draw and guess, werewolf, petit bac |
 | Action | llama race, guinea pig war, bomb maze, snakes, family blocks |
@@ -54,10 +54,13 @@ Each game has a help page, behind its *?* button.
 - **Sea battle:** ships of 5, 4, 3, 3 and 2 cells, which may touch. A hit gives another shot.
 - **The Pioneers:** for 3 or 4 players, up to 10 points, with a robber, ports, development cards, and trades with everyone. People have 25 seconds to answer an offer.
 - **Draw and guess:** three words to choose from and 90 seconds. Words are accepted in French and in English, without regard for accents.
-- **Werewolf:** 5 to 8 players, with one wolf, or two from 7 players, a seer, a witch, and a hunter from 6. A tied vote condemns nobody. Bots complete the village up to five.
+- **Werewolf:** for 8 players, completed by bots, with two wolves, a seer, a witch, a hunter and Cupid. Wolves who disagree eat nobody, everyone must vote, and the sheriff, elected on the first day, settles ties. The wolves win when all the others are dead, and the lovers when they are the last two. Smaller villages, from 5, have a single wolf and fewer roles.
+- **Lucky streak of 7:** turn cards over without getting a number twice, up to 200 points. The sequel adds thefts, swaps and negative cards. Bots count the cards that are left, but do not know their order.
 - **Petit bac:** six categories for the whole game. Once someone stops, 8 seconds are left. An answer is cancelled when more than half of the other players refuse it. Unique answers are worth 2 points, and shared ones 1.
-- **Guinea pig war:** 60 seconds per turn, weapons that dig the ground, and water that rises after ten rounds.
+- **Guinea pig war:** 60 seconds per turn, ten weapons, six of them for one use per team, and water that rises after ten rounds.
 - **Snakes, bomb maze, family blocks, llama race:** quick rounds whose wins are counted. Snakes and bombs run on the host's phone, while each phone runs its own blocks and llama.
+
+The host's phone also keeps a log of every game played since the casino opened, which the hall shows to everyone.
 
 ## Security
 

@@ -10,6 +10,13 @@ abstract class PairTable(casino: TableContext, first: String?, second: String?) 
     protected var continuesAt = 0L
     protected abstract val over: Boolean
 
+    /** Who has won, or null after a draw. */
+    protected abstract val winnerId: String?
+    private var players = emptyList<Member>()
+
+    final override val outcome: Outcome?
+        get() = if (over) Outcome(players, players.indices.filter { players[it].id == winnerId }.toSet()) else null
+
     init {
         // A seat without a player is for a bot.
         val chosen = mutableSetOf<String>()
@@ -28,6 +35,7 @@ abstract class PairTable(casino: TableContext, first: String?, second: String?) 
         val two = person(second)
         firstId = one ?: bot()
         secondId = two ?: bot()
+        players = casino.members.filter { it.id == firstId || it.id == secondId }
     }
 
     protected fun other(id: String) = if (id == firstId) secondId else firstId

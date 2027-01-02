@@ -1,6 +1,8 @@
 package offlinepoker
 
 import offlinepoker.engine.Role
+import offlinepoker.engine.Werewolf
+import offlinepoker.engine.Werewolf.Phase
 import offlinepoker.engine.Word
 import offlinepoker.engine.Words
 import offlinepoker.server.Casino
@@ -11,7 +13,6 @@ import offlinepoker.server.Settings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -36,7 +37,7 @@ class PartyGamesTest {
 
     @Test
     fun wordsAreRecognized() {
-        assertTrue(Words.toDraw.size > 180)
+        assertTrue(Words.toDraw.size >= 500)
         assertEquals(Words.toDraw.size, Words.toDraw.map { it.fr }.toSet().size)
         val squirrel = Words.toDraw.first { it.en == "squirrel" }
         assertEquals(listOf(Word.Guess.RIGHT, Word.Guess.RIGHT, Word.Guess.CLOSE, Word.Guess.WRONG),
@@ -124,6 +125,7 @@ class PartyGamesTest {
         casino.addBots(4)
         casino.openCasino(Settings())
         casino.openTable(GameType.WEREWOLF)
+        assertEquals(8, (state()["seats"] as List<*>).size)
         val winners = mutableListOf<Any?>()
         repeat(40) {
             for (step in 0 until 3000) {
@@ -141,21 +143,98 @@ class PartyGamesTest {
                         if (role != null) assertTrue(i == seat || (mine["dead"] as List<Boolean>)[i] || (wolf && role == Role.WOLF.name))
                     }
                     if (roles[seat] != Role.WITCH.name) assertNull(mine["victim"])
+                    val lovers = mine["lovers"] as List<Int>
+                    if (mine["phase"] != "RESULT" && !dead[seat] && !(mine["dead"] as List<Boolean>)[seat]) assertTrue(lovers.isEmpty() || seat in lovers || roles[seat] == Role.CUPID.name)
                     val phase = (mine["actions"] as List<String>?)?.first() ?: continue
                     val others = (mine["seats"] as List<*>).indices.filter { it != seat && !(mine["dead"] as List<Boolean>)[it] && !(wolf && roles[it] == Role.WOLF.name) }
                     when (phase) {
+                        "CUPID" -> act(token, "type" to "JOIN", "one" to seat.toString(), "two" to others.random().toString())
                         "ROLES", "DAY" -> act(token, "type" to "READY")
-                        "WITCH" -> act(token, "type" to "BREW", "heal" to (mine["healed"] == false).toString(), "target" to "-1")
-                        else -> act(token, "type" to "CHOOSE", "target" to others.random().toString())
+                        "WITCH" -> act(token, "type" to "BREW", "heal" to (mine["healed"] == false && mine["victim"] != null).toString(), "target" to "-1")
+                        else -> act(token, "type" to "CHOOSE", "target" to ((mine["targets"] as List<Int>).randomOrNull() ?: -1).toString())
                     }
                 }
                 pause(2500)
             }
             assertEquals("RESULT", state()["phase"])
-            winners += state()["wolvesWin"]
+            winners += state()["won"].toString()
             casino.next(tokens[0])
         }
-        println("Werewolf, the wolves win ${winners.count { it == true }} of 40 random games")
-        assertNotEquals(1, winners.toSet().size)
+        println("Werewolf, winners: ${winners.groupingBy { it }.eachCount()}")
+        assertTrue(winners.toSet().size > 1)
+    }
+
+    private fun village(vararg roles: Role) = Werewolf(roles.size, roles.toList()).also { game -> roles.indices.forEach(game::ready) }
+
+    /** Everyone alive chooses, as given by [targets], or the first one they may choose. */
+    private fun Werewolf.all(vararg targets: Pair<Int, Int>) {
+        val before = phase
+        val given = targets.toMap()
+        for (seat in alive) if (phase == before) choose(seat, given[seat] ?: targets(seat).firstOrNull() ?: -1)
+    }
+
+    @Test
+    fun wolvesMustAgreeAndTheSheriffSettlesTies() {
+        val game = village(Role.WOLF, Role.WOLF, Role.SEER, Role.VILLAGER, Role.VILLAGER, Role.VILLAGER, Role.VILLAGER, Role.VILLAGER)
+        game.all(0 to 2, 1 to 3, 2 to 0)
+        assertEquals(emptyList(), game.deaths)
+        assertEquals(Role.WOLF, game.seen[0])
+        assertEquals(Phase.ELECTION, game.phase)
+        game.all(*(0..7).map { it to if (it == 2) 3 else 2 }.toTypedArray())
+        assertEquals(2, game.sheriff)
+        game.startVote()
+        // Four against four, and the sheriff votes against 0.
+        game.all(0 to 3, 1 to 3, 2 to 0, 3 to 0, 4 to 0, 5 to 0, 6 to 3, 7 to 3)
+        assertEquals(listOf(0), game.deaths)
+        // The sheriff is eaten, and chooses who comes next.
+        game.all(1 to 2)
+        assertEquals(Phase.SUCCESSOR to listOf(2), game.phase to game.waited)
+        game.choose(2, 5)
+        assertEquals(5 to Phase.DAY, game.sheriff to game.phase)
+        game.startVote()
+        // Tied without the vote of the sheriff: nobody dies.
+        game.all(1 to 3, 3 to 1, 4 to 1, 5 to 4, 6 to 3, 7 to 5)
+        assertEquals(emptyList(), game.deaths)
+    }
+
+    @Test
+    fun loversDieAndWinTogether() {
+        val roles = arrayOf(Role.WOLF, Role.CUPID, Role.HUNTER, Role.VILLAGER, Role.VILLAGER)
+        val game = village(*roles)
+        assertEquals(listOf(1), game.waited)
+        game.join(1, 0, 3)
+        assertTrue(3 !in game.targets(0))
+        game.all(0 to 2)
+        // The hunter shoots a lover, and the other one dies of grief: nobody is left to be a wolf.
+        assertEquals(Phase.HUNTER, game.phase)
+        game.choose(2, 3)
+        assertEquals(listOf(2, 3, 0), game.deaths)
+        assertEquals(Werewolf.Winner.VILLAGE, game.winner)
+
+        val other = village(Role.WOLF, Role.CUPID, Role.VILLAGER, Role.VILLAGER)
+        other.join(1, 0, 3)
+        other.all(0 to 1)
+        other.all(0 to 3, 2 to 3, 3 to 0)
+        other.startVote()
+        other.all(0 to 2, 3 to 2, 2 to 0)
+        assertEquals(Werewolf.Winner.LOVERS, other.winner)
+    }
+
+    @Test
+    fun theWitchMayUseBothPotionsAndSaveHerself() {
+        val game = village(Role.WOLF, Role.WITCH, Role.VILLAGER, Role.VILLAGER, Role.VILLAGER)
+        game.all(0 to 1)
+        assertEquals(1, game.victim)
+        game.brew(1, true, 2)
+        assertEquals(listOf(2), game.deaths)
+        game.all()
+        game.startVote()
+        // The wolves only win once everybody else is dead.
+        game.all(0 to 3, 1 to 3, 3 to 0, 4 to 3)
+        assertEquals(null, game.winner)
+        game.all(0 to 4)
+        game.choices.clear()
+        assertEquals(listOf(0, 1), game.alive)
+        assertEquals(null, game.winner)
     }
 }

@@ -19,6 +19,12 @@ class DuelTable(casino: TableContext, first: String?, second: String?, private v
     }
 
     override val over get() = position.over || resigned != null
+    override val winnerId
+        get() = when {
+            resigned != null -> other(resigned!!)
+            !position.over || position.winner == 0 -> null
+            else -> if (position.winner == 1) firstId else secondId
+        }
     private val actorId get() = if (position.turn == 1) firstId else secondId
 
     override fun begin() {
@@ -76,11 +82,6 @@ class DuelTable(casino: TableContext, first: String?, second: String?, private v
     }
 
     override fun describe(viewer: Member?): Map<String, Any?> {
-        val winner = when {
-            resigned != null -> other(resigned!!)
-            !position.over || position.winner == 0 -> null
-            else -> if (position.winner == 1) firstId else secondId
-        }
         return describePair() + mapOf(
             "actor" to if (over) null else actorId,
             "board" to position.board.toList(),
@@ -89,7 +90,7 @@ class DuelTable(casino: TableContext, first: String?, second: String?, private v
             "moveCount" to moveCount,
             "highlight" to position.highlight,
             "passed" to passed,
-            "winner" to winner,
+            "winner" to winnerId,
             "resigned" to (resigned != null),
             "mustTake" to (position is Checkers && position.unstable),
             "actions" to if (!over && viewer?.id == actorId) position.moves.map(Duel::code) else null,

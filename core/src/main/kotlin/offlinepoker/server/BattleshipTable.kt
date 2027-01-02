@@ -20,6 +20,7 @@ class BattleshipTable(casino: TableContext, first: String?, second: String?) : P
     }
 
     override val over get() = loser != null
+    override val winnerId get() = loser?.let(::other)
     private val placing get() = ready.size < 2
 
     override fun begin() {
@@ -103,7 +104,7 @@ class BattleshipTable(casino: TableContext, first: String?, second: String?) : P
                 )
             },
             "lastShot" to lastShot?.let { mapOf("grid" to it.first, "cell" to it.second) },
-            "winner" to loser?.let(::other),
+            "winner" to winnerId,
             "resigned" to gaveUp,
             "actions" to if (!over && (if (placing) viewer?.id in waiting else viewer?.id == actorId)) listOf("PLAY") else null,
         )

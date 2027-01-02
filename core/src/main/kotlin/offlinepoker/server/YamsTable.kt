@@ -15,6 +15,7 @@ class YamsTable(casino: TableContext, private val rollDie: () -> Int) : SeatedTa
     }
 
     override val over get() = game.over
+    override val outcome get() = if (over) Outcome.best(seated, seats.indices.map(game::total)) else null
 
     override fun begin() {
         game = Yams(seats.size, rollDie)

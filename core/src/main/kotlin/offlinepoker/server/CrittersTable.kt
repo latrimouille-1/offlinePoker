@@ -46,7 +46,15 @@ class CrittersTable(casino: TableContext) : SeatedTable(casino, 2, 6) {
                 "JUMP" -> show(war.jump(direction()))
                 "FIRE" -> {
                     val weapon = CritterWar.Weapon.entries.firstOrNull { it.name == params("weapon") } ?: illegal()
-                    fired(if (weapon == CritterWar.Weapon.CONDOR) war.strike(number("x")) else war.fire(weapon, number("angle"), number("power")))
+                    fired(
+                        when (weapon) {
+                            CritterWar.Weapon.CONDOR -> war.strike(number("x"))
+                            CritterWar.Weapon.PORTAL -> war.teleport(number("x"))
+                            CritterWar.Weapon.QUAKE -> war.quake()
+                            CritterWar.Weapon.TEA -> war.drink()
+                            else -> war.fire(weapon, number("angle"), number("power"))
+                        },
+                    )
                 }
                 else -> illegal()
             }

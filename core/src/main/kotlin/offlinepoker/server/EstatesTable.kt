@@ -11,6 +11,7 @@ class EstatesTable(casino: TableContext) : Table(casino) {
     override val minimumStack = 0
     private lateinit var game: Estates
     private var seats = emptyList<String>()
+    private var players = emptyList<Member>()
     private var continuesAt = 0L
     private var auctionEndsAt = 0L
     private var shownAuction: Any? = null
@@ -21,6 +22,7 @@ class EstatesTable(casino: TableContext) : Table(casino) {
     }
 
     private val over get() = game.phase == Phase.OVER
+    override val outcome get() = if (over) Outcome(players, setOf(game.ranking()[0])) else null
 
     override fun next() {
         if (!over) throw GameException("WRONG_PHASE")
@@ -30,7 +32,8 @@ class EstatesTable(casino: TableContext) : Table(casino) {
 
     private fun start() {
         while (casino.members.size < 2) casino.addBot()
-        seats = casino.members.map { it.id }.shuffled(casino.random)
+        players = casino.members.shuffled(casino.random)
+        seats = players.map { it.id }
         game = Estates(seats.size, casino.settings.estatesRounds, casino.random)
         shownEvents = 0
         afterMove()

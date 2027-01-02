@@ -26,6 +26,7 @@ class CategoriesTable(casino: TableContext, private val letters: Int, private va
     }
 
     override val over get() = phase == Phase.RESULT
+    override val outcome get() = if (over) Outcome.best(seated, scores.toList()) else null
     private fun gone(seat: Int) = member(seat).let { it == null || it.removed }
 
     override fun begin() {
