@@ -286,3 +286,5 @@ object WerewolfBot {
 }
 
 internal fun <T> Collection<T>.random(random: Random): T = elementAt(random.nextInt(size))
+
+internal fun <T> Collection<T>.randomOrNull(random: java.util.Random): T? = if (isEmpty()) null else random(random)

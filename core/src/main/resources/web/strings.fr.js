@@ -18,7 +18,7 @@ LANGUAGES.fr = (() => {
     number: n,
     shortNumber: (value) => (value >= 1e6 ? `${n(value / 1e6)}M` : value >= 1e4 ? `${n(value / 1e3)}k` : n(value)),
     title: 'Casino en famille',
-    joinIntro: 'Vingt-sept jeux, chacun sur son téléphone.',
+    joinIntro: 'Trente-trois jeux, chacun sur son téléphone.',
     language: 'Langue',
     hall: 'Le hall',
     hallWait: 'L’hôte choisit le prochain jeu.',

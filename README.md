@@ -1,12 +1,13 @@
 # Offline Casino
 
-Twenty-seven games for up to 8 players, each on their own phone around the same table, or alone against bots, **without any Internet connection**:
+Thirty-three games for up to 8 players, each on their own phone around the same table, or alone against bots, **without any Internet connection**:
 
 | | |
 |---|---|
 | Casino | poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing |
-| Cards and dice | French tarot, lucky streak of 7 and its nastier sequel, perudo, yams |
-| Board | The Pioneers, *La route de l'Inca* (a property trading game across Peru), petits chevaux, chess, checkers, Reversi, four in a row, sea battle |
+| Cards and dice | French tarot, lucky streak of 7 and its nastier sequel, war of the constellations, the company of heroes, perudo, yams |
+| Adventure | the lost city, the horde: everyone is on the same side |
+| Board | The Pioneers, *La route de l'Inca* (a property trading game across Peru), valley reborn, battle of the toys, petits chevaux, chess, checkers, Reversi, four in a row, sea battle |
 | Party | draw and guess, werewolf, petit bac |
 | Action | llama race, guinea pig war, bomb maze, snakes, family blocks |
 
@@ -57,6 +58,12 @@ Each game has a help page, behind its *?* button.
 - **Werewolf:** for 8 players, completed by bots, with two wolves, a seer, a witch, a hunter and Cupid. Wolves who disagree eat nobody, everyone must vote, and the sheriff, elected on the first day, settles ties. The wolves win when all the others are dead, and the lovers when they are the last two. Smaller villages, from 5, have a single wolf and fewer roles.
 - **Lucky streak of 7:** turn cards over without getting a number twice, up to 200 points. The sequel adds thefts, swaps and negative cards. Bots count the cards that are left, but do not know their order.
 - **Petit bac:** six categories for the whole game. Once someone stops, 8 seconds are left. An answer is cancelled when more than half of the other players refuse it. Unique answers are worth 2 points, and shared ones 1.
+- **Valley reborn:** for 2 to 4. One tile per turn on a map drawn for each game: linked fields, majorities in the cities, forts, and secret missions next to the temples.
+- **War of the constellations:** for 2 to 4. Everyone starts with 50 lives and ten weak cards, buys better ones from a common market and attacks the others. Cards of the same clan help each other, and bases stay in play.
+- **Battle of the toys:** for 2, on a symmetrical board drawn for each game. 24 toys each, of which 4 are put aside unseen. Taking the rival headquarters or enough medals wins.
+- **The company of heroes:** for 2 to 6. Three monsters slain or six guilds gathered win. People have 15 seconds to challenge a card or to modify a roll.
+- **The lost city:** for 1 to 5 against the game, over three floors of an Inca city that is explored room by room, before the torches go out. Three levels of difficulty.
+- **The horde:** for 1 to 6 against the game. Four crates to find in a town full of zombies, and a helicopter to reach. The better the survivors get, the more zombies come. Someone who is down can be helped up. Three levels of difficulty.
 - **Guinea pig war:** 60 seconds per turn, ten weapons, six of them for one use per team, and water that rises after ten rounds.
 - **Snakes, bomb maze, family blocks, llama race:** quick rounds whose wins are counted. Snakes and bombs run on the host's phone, while each phone runs its own blocks and llama.
 

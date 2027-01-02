@@ -12,7 +12,7 @@ LANGUAGES.en = (() => {
     number: n,
     shortNumber: (value) => (value >= 1e6 ? `${n(value / 1e6)}M` : value >= 1e4 ? `${n(value / 1e3)}k` : n(value)),
     title: 'Family Casino',
-    joinIntro: 'Twenty-seven games, each on your own phone.',
+    joinIntro: 'Thirty-three games, each on your own phone.',
     language: 'Language',
     hall: 'The hall',
     hallWait: 'The host picks the next game.',

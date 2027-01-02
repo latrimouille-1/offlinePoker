@@ -115,8 +115,9 @@ const displayName = (player) => (player.id === state.you ? `${player.name} (${T.
 const GAMES = {};
 const CATEGORIES = {
   CASINO: ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES'],
-  CARDS: ['TAROT', 'SEVEN', 'SEVEN_REVENGE', 'PERUDO', 'YAMS'],
-  BOARDS: ['SETTLERS', 'ESTATES', 'LUDO', 'CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'],
+  CARDS: ['TAROT', 'SEVEN', 'SEVEN_REVENGE', 'STARS', 'HEROES', 'PERUDO', 'YAMS'],
+  QUESTS: ['RUINS', 'HORDE'],
+  BOARDS: ['SETTLERS', 'ESTATES', 'VALLEY', 'TOYS', 'LUDO', 'CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'],
   PARTY: ['DRAWING', 'WEREWOLF', 'CATEGORIES'],
   ACTION: ['LLAMAS', 'CRITTERS', 'BOMBS', 'SNAKES', 'BLOCKS'],
 };
@@ -198,7 +199,7 @@ function renderHall() {
 const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options', TAROT: 'tarot-options', ESTATES: 'estates-options' };
 
 /** The games where the host picks two players. */
-const PAIR_GAMES = ['CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'];
+const PAIR_GAMES = ['CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP', 'TOYS'];
 
 /** Simple choices, as [parameter, name of its text, values with their texts, default value]. */
 const MORE_OPTIONS = {
@@ -212,9 +213,15 @@ const MORE_OPTIONS = {
     ['seconds', 'secondsPerLetter', [60, 90, 120].map((count) => [count, T.seconds(count)]), 90],
   ],
 };
+const questOptions = (sizes) => () => [
+  ['team', 'teamSize', sizes.map((count) => [count, String(count)]), 4],
+  ['difficulty', 'difficulty', ['EASY', 'NORMAL', 'HARD'].map((level, i) => [i, T.botLevels[level]]), 1],
+];
+MORE_OPTIONS.RUINS = questOptions([1, 2, 3, 4, 5]);
+MORE_OPTIONS.HORDE = questOptions([1, 2, 3, 4, 5, 6]);
 const optionsId = (game) => GAME_OPTIONS[game] || (PAIR_GAMES.includes(game) ? 'chess-options' : MORE_OPTIONS[game] ? 'more-options' : null);
 /** Without bets to give back, leaving loses the game in progress. */
-const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.PARTY, 'YAMS', 'SEVEN', 'SEVEN_REVENGE', 'CRITTERS'];
+const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.QUESTS, ...CATEGORIES.PARTY, 'YAMS', 'SEVEN', 'SEVEN_REVENGE', 'STARS', 'HEROES', 'CRITTERS'];
 let sheetGame = null;
 let sheetPlace = null;
 

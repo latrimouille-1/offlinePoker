@@ -720,3 +720,72 @@ button.sv-card { box-shadow: 0 0 0 2px var(--gold); }
 .log-entry li { display: flex; justify-content: space-between; gap: 8px; line-height: 1.7; }
 .log-entry .won { font-weight: 700; }
 .werewolf-stage { overflow-y: auto; }
+
+/* Boards drawn as a picture */
+.board-map { flex: 1; min-height: 0; display: block; border-radius: 10px; overflow: hidden; }
+.board-map svg { display: block; width: 100%; height: 100%; }
+.board-map text { text-anchor: middle; dominant-baseline: central; font-weight: 700; pointer-events: none; }
+.board-map.valley { background: #6f8f57; }
+.valley .city { font-size: 46px; fill: #6b4a2c; }
+.missions { margin: 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.45; }
+.missions .done { color: var(--gold); }
+.valley-hand { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.valley-tile { padding: 8px 10px; border-radius: 10px; background: var(--felt-light); font-size: 1.3rem; white-space: nowrap; }
+.board-map.toys { background: #7fae86; }
+.toy-rack { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.toy-rack button { position: relative; min-width: 0; min-height: 44px; padding: 0; font-size: 1.25rem; }
+.toy-rack small { position: absolute; right: 3px; bottom: 1px; font-size: .68rem; }
+.toy-rack [aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+
+/* War of the constellations */
+.stars-stage { overflow-y: auto; gap: 6px; }
+.star-row { flex-shrink: 0; }
+.star-row h2 { margin: 0 0 3px; font-size: .78rem; color: var(--muted); }
+.star-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.star-cards:has(.small-card) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.star-card { display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-width: 0; min-height: 64px; padding: 4px 5px; text-align: left; font-size: .72rem; font-weight: 400; line-height: 1.3; color: #fff; background: color-mix(in srgb, var(--clan) 55%, #0b1f1d); border: 2px solid var(--clan); border-radius: 8px; }
+.star-card.small-card { min-height: 46px; text-align: center; }
+.star-card.guard { border-style: double; border-width: 4px; padding: 2px 3px; }
+.star-card.chosen { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.star-title { display: flex; justify-content: space-between; gap: 2px; font-weight: 700; }
+.small-card .star-gift { font-size: .68rem; }
+.small-card .star-title { justify-content: center; font-size: 1.05rem; }
+.star-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.star-title strong { flex: none; width: 17px; height: 17px; border-radius: 50%; background: var(--gold); color: var(--ink); text-align: center; line-height: 17px; }
+.star-gift { font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.star-more { opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.star-detail { margin: 0; font-size: .85rem; line-height: 1.35; }
+
+/* The lost city and the horde */
+.board-map.ruins { background: #1b2822; }
+.board-map.horde { background: #8a9093; }
+.ruins .beast-life { font-size: 17px; fill: #8f1f14; }
+.horde .zombies { fill: #7c160e; }
+.danger-level { font-weight: 700; }
+.ruins-stage ~ .controls .hint, .horde-stage ~ .controls .hint { margin: 0; line-height: 1.3; }
+.quest-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+.quest-buttons button { flex: 1 1 30%; min-height: 44px; padding: 4px 6px; font-size: .88rem; }
+.quest-weapons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.quest-weapons button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 46px; padding: 3px; font-size: .78rem; }
+.quest-weapons small { font-weight: 400; white-space: nowrap; }
+.quest-buttons [aria-pressed=true], .quest-weapons [aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+
+/* The company of heroes */
+.heroes-stage { overflow-y: auto; gap: 6px; }
+.hero-guilds { font-size: .68rem; letter-spacing: -1px; }
+.es-seat.shown { box-shadow: inset 0 -3px 0 #fff; }
+.hero-title { flex-shrink: 0; margin: 2px 0 -2px; font-size: .78rem; color: var(--muted); }
+.hero-row { flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.hero-row:has(.hero-monster) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hero-card, .hero-monster { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 58px; padding: 3px 2px; font-size: .74rem; line-height: 1.25; color: #fff; background: color-mix(in srgb, var(--guild, #533) 60%, #0b1f1d); border: 2px solid var(--guild, #a44); border-radius: 8px; }
+.hero-card > span, .hero-monster > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-card small, .hero-monster small { font-weight: 400; white-space: nowrap; }
+.hero-icon { font-size: 1.1rem; }
+.hero-card.chosen, .hero-monster.chosen { border-color: #fff; box-shadow: 0 0 0 2px #fff; }
+.hero-card.target { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+.hero-card.spent { opacity: .6; }
+.hero-roll { margin: 0; text-align: center; font-size: 1.15rem; font-weight: 700; }
+.hero-roll.good { color: #7ee2a0; }
+.hero-roll.bad { color: #ff9a8d; }
+.hero-dice { font-size: 2rem; line-height: 1; vertical-align: -3px; }
+.quest-buttons.modifiers button { flex: 1 1 16%; }

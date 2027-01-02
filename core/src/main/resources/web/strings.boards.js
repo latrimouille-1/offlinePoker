@@ -12,7 +12,7 @@ function addTexts(language, build) {
 }
 
 addTexts('fr', (n) => ({
-  categories: { CASINO: 'Casino', CARDS: 'Cartes et dés', BOARDS: 'Plateau', PARTY: 'Ambiance', ACTION: 'Action' },
+  categories: { CASINO: 'Casino', CARDS: 'Cartes et dés', QUESTS: 'Aventure', BOARDS: 'Plateau', PARTY: 'Ambiance', ACTION: 'Action' },
   games: {
     YAMS: 'Yams', LUDO: 'Petits chevaux', CONNECT_FOUR: 'Quatre à la suite', CHECKERS: 'Dames', REVERSI: 'Reversi', BATTLESHIP: 'Bataille navale',
   },
@@ -101,7 +101,7 @@ addTexts('fr', (n) => ({
 }));
 
 addTexts('en', (n) => ({
-  categories: { CASINO: 'Casino', CARDS: 'Cards and dice', BOARDS: 'Board', PARTY: 'Party', ACTION: 'Action' },
+  categories: { CASINO: 'Casino', CARDS: 'Cards and dice', QUESTS: 'Adventure', BOARDS: 'Board', PARTY: 'Party', ACTION: 'Action' },
   games: {
     YAMS: 'Yams', LUDO: 'Horse Ludo', CONNECT_FOUR: 'Four in a Row', CHECKERS: 'Checkers', REVERSI: 'Reversi', BATTLESHIP: 'Sea Battle',
   },
