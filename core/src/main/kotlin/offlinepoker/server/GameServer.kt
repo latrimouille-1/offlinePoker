@@ -15,6 +15,9 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
     private val casino = Casino(hostKey)
     private var ticker: ScheduledExecutorService? = null
 
+    /** Apart from the ticker, where bots may think for a while. */
+    private var stepper: ScheduledExecutorService? = null
+
     /** The page for the host's own phone, which unlocks the host controls. */
     val hostUrl get() = "http://127.0.0.1:$listeningPort/#host=$hostKey"
 
@@ -23,10 +26,14 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
         ticker = Executors.newSingleThreadScheduledExecutor().also {
             it.scheduleWithFixedDelay(casino::tick, 250, 250, TimeUnit.MILLISECONDS)
         }
+        stepper = Executors.newSingleThreadScheduledExecutor().also {
+            it.scheduleAtFixedRate(casino::step, Table.STEP_MS, Table.STEP_MS, TimeUnit.MILLISECONDS)
+        }
     }
 
     override fun stop() {
         ticker?.shutdownNow()
+        stepper?.shutdownNow()
         super.stop()
     }
 
@@ -53,6 +60,7 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
         if (session.method == Method.GET) {
             return when (session.uri) {
                 "/api/state" -> ok(casino.awaitState(token, host, number("since"), LONG_POLL_MS))
+                "/api/live" -> ok(casino.awaitFrame(token, number("since"), FRAME_WAIT_MS))
                 "/api/tarot-statistics" -> ok(casino.tarotStatistics())
                 "/api/addresses" -> {
                     requireHost(host)
@@ -68,6 +76,7 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
             "/api/rebuy" -> casino.rebuy(token)
             "/api/next" -> casino.next(token)
             "/api/action" -> casino.act(token, ::param)
+            "/api/live" -> casino.input(token, ::param)
             "/api/bet" -> casino.bet(token, ::param)
             "/api/host/open" -> casino.openCasino(
                 Settings(
@@ -117,6 +126,7 @@ class GameServer private constructor(port: Int, val hostKey: String) : NanoHTTPD
     companion object {
         const val DEFAULT_PORT = 8080
         private const val LONG_POLL_MS = 10_000L
+        private const val FRAME_WAIT_MS = 3_000L
         private const val SOCKET_READ_TIMEOUT_MS = 30_000
         private val MIME_TYPES = mapOf(
             "html" to "text/html; charset=utf-8",

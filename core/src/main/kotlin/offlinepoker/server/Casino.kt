@@ -4,6 +4,9 @@ import offlinepoker.engine.BlackjackRound
 import offlinepoker.engine.Bot
 import offlinepoker.engine.BotLevel
 import offlinepoker.engine.Card
+import offlinepoker.engine.Checkers
+import offlinepoker.engine.ConnectFour
+import offlinepoker.engine.Reversi
 import offlinepoker.engine.Tarot
 import java.security.SecureRandom
 
@@ -47,6 +50,9 @@ class Casino(
     private var game: GameType? = null
     private var table: Table? = null
     private var nextMemberId = 1
+
+    /** Tells the tables apart, since frames may arrive after the game has changed. */
+    private var tableNumber = 0
 
     // Starting from the clock keeps versions from a previous run of the app from matching.
     private var version = clock()
@@ -180,14 +186,21 @@ class Casino(
                 if (option("tarotReset", 0, 0..1) == 1) tarotSheet.clear()
                 TarotTable(context, tarotSheet, newTarotDeck)
             }
-            GameType.CHESS -> ChessTable(context, params("chessWhite"), params("chessBlack"))
+            GameType.CHESS -> ChessTable(context, params("first"), params("second"))
             GameType.ESTATES -> EstatesTable(context)
+            GameType.YAMS -> YamsTable(context, rollDie)
+            GameType.LUDO -> LudoTable(context, option("horses", 2, 1..4), rollDie)
+            GameType.CONNECT_FOUR -> DuelTable(context, params("first"), params("second"), ::ConnectFour)
+            GameType.CHECKERS -> DuelTable(context, params("first"), params("second"), ::Checkers)
+            GameType.REVERSI -> DuelTable(context, params("first"), params("second"), ::Reversi)
+            GameType.BATTLESHIP -> BattleshipTable(context, params("first"), params("second"))
             GameType.PERUDO -> {
                 if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")
                 PerudoTable(context, rollDie)
             }
         }
         game = newGame
+        tableNumber++
         changed()
     }
 
@@ -246,6 +259,36 @@ class Casino(
             }
             describe(members.firstOrNull { it.token == token }, isHost(hostKey))
         }
+
+    /** Waits for a change on the fast channel after frame [since], and describes it. */
+    fun awaitFrame(token: String?, since: Long, timeoutMs: Long): Map<String, Any?> = synchronized(lock) {
+        val member = members.firstOrNull { it.token == token }
+        member?.lastSeen = clock()
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000
+        while (table.let { it != null && it.frameNumber == since }) {
+            val left = (deadline - System.nanoTime()) / 1_000_000
+            if (left <= 0) break
+            lock.wait(left)
+        }
+        val table = table ?: return mapOf("table" to null)
+        mapOf("table" to tableNumber, "frame" to table.frameNumber) + table.frame(members.firstOrNull { it.token == token }, since)
+    }
+
+    fun input(token: String?, params: Params) = synchronized(lock) {
+        val member = memberFor(token)
+        // Taps meant for the previous game are too late.
+        if (params("table")?.toIntOrNull() != tableNumber) throw GameException("WRONG_PHASE")
+        currentTable().input(member, params)
+        lock.notifyAll()
+    }
+
+    /** To be called every [Table.STEP_MS] milliseconds, for the games that never stop. */
+    fun step() = synchronized(lock) {
+        val table = table ?: return
+        val before = table.frameNumber
+        table.step()
+        if (table.frameNumber != before) lock.notifyAll()
+    }
 
     /** To be called a few times per second: plays for the bots and the house, and notices disconnections. */
     fun tick() {
@@ -324,6 +367,7 @@ class Casino(
             "turn" to turnVersion,
             "phase" to if (open) "HALL" else "LOBBY",
             "game" to game,
+            "table" to tableNumber,
             "isHost" to isHost,
             "you" to viewer?.id,
             "startingStack" to settings.startingStack,

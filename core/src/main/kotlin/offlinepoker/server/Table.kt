@@ -6,7 +6,10 @@ import offlinepoker.engine.IllegalMoveException
 /** A refused request. The browser translates [code] into a message for the player. */
 class GameException(val code: String) : Exception(code)
 
-enum class GameType { POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO, TAROT, CHESS, ESTATES }
+enum class GameType {
+    POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO, TAROT, CHESS, ESTATES,
+    YAMS, LUDO, CONNECT_FOUR, CHECKERS, REVERSI, BATTLESHIP,
+}
 
 /** Someone in the casino. */
 class Member(
@@ -79,11 +82,30 @@ abstract class Table(protected val casino: TableContext) {
     /** Removes [member] from the round and from the casino. */
     abstract fun leave(member: Member)
 
+    /**
+     * Games that change all the time also have a fast channel. This number grows with each change, and the
+     * phones wait for the next one.
+     */
+    open val frameNumber: Long get() = 0
+
+    /** What changed on the fast channel since frame [since], for [viewer]. */
+    open fun frame(viewer: Member?, since: Long): Map<String, Any?> = emptyMap()
+
+    /** Something done on the fast channel. */
+    open fun input(member: Member, params: Params): Unit = throw GameException("WRONG_PHASE")
+
+    /** Called every [STEP_MS] milliseconds. */
+    open fun step() = Unit
+
     /** Called a few times per second. */
     abstract fun tick(): Thought?
 
     abstract fun describe(viewer: Member?): Map<String, Any?>
     abstract fun describe(member: Member, viewer: Member?): Map<String, Any?>
+
+    companion object {
+        const val STEP_MS = 50L
+    }
 
     protected fun legally(move: () -> Unit) = try {
         move()

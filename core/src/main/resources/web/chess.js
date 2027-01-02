@@ -29,8 +29,8 @@ const squareName = (square) => 'abcdefgh'[square % 8] + (Math.floor(square / 8) 
 GAMES.CHESS = () => {
   if (chessChoice.turn !== state.turn) chessChoice = { turn: state.turn, from: null, promotion: null };
   // White is at the bottom, except for the one who plays Black.
-  const flipped = state.you === state.black;
-  const [top, bottom] = flipped ? [state.white, state.black] : [state.black, state.white];
+  const flipped = state.you === state.second;
+  const [top, bottom] = flipped ? [state.first, state.second] : [state.second, state.first];
   $('ch-info').textContent = T.chessInfo(Math.floor(state.moveCount / 2) + 1);
   $('ch-top').replaceChildren(chessPlayer(top));
   $('ch-bottom').replaceChildren(chessPlayer(bottom));
@@ -40,7 +40,7 @@ GAMES.CHESS = () => {
 
 /** A player, with the pieces they have taken and how far ahead they are. */
 function chessPlayer(id) {
-  const side = id === state.white ? 1 : -1;
+  const side = id === state.first ? 1 : -1;
   const count = (piece) => state.board.filter((other) => other === piece).length;
   const taken = [1, 2, 3, 4, 5].flatMap((kind) => Array(Math.max(0, CHESS_START[kind] - count(-side * kind))).fill(-side * kind));
   const lead = state.board.reduce((sum, piece) => sum + Math.sign(piece) * side * CHESS_VALUES[Math.abs(piece)], 0);
@@ -104,7 +104,7 @@ function chessMessage() {
 }
 
 function renderChessControls() {
-  const plays = state.you === state.white || state.you === state.black;
+  const plays = state.you === state.first || state.you === state.second;
   const nodes = [el('p', { className: 'message' }, chessMessage())];
   const button = (textContent, params, className = '') => el('button', { textContent, className, onclick: () => chessAct(params) });
   if (state.phase === 'RESULT') {
@@ -139,18 +139,4 @@ async function chessAct(params) {
   chessChoice = { turn, from: null, promotion: null };
   await send('action', { ...params, turn });
   if (state.game === 'CHESS') GAMES.CHESS();
-}
-
-/** Fills the two seats in the options: two people if possible, or else a bot. */
-function fillChessSeats() {
-  const people = state.players.filter((player) => player.bot === null);
-  const mine = people.find((player) => player.id === state.you);
-  const rival = people.find((player) => player !== mine);
-  const options = [...people.map((player) => [player.id, player.name]), ['BOT', T.aBot]];
-  const fill = (id, value) => {
-    $(id).replaceChildren(...options.map(([key, text]) => el('option', { value: key }, text)));
-    $(id).value = value;
-  };
-  fill('chess-white', mine ? mine.id : 'BOT');
-  fill('chess-black', rival ? rival.id : 'BOT');
 }

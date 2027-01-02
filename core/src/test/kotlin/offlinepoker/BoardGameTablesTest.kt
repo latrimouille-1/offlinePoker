@@ -26,7 +26,7 @@ class BoardGameTablesTest {
         casino.act(token, (mapOf(*params) + ("turn" to state()["turn"].toString()))::get)
 
     private fun chess(white: String, black: String) =
-        casino.openTable(GameType.CHESS, mapOf("chessWhite" to white, "chessBlack" to black)::get)
+        casino.openTable(GameType.CHESS, mapOf("first" to white, "second" to black)::get)
 
     private fun refusal(move: () -> Unit) = assertFailsWith<GameException> { move() }.code
 
@@ -50,7 +50,7 @@ class BoardGameTablesTest {
         assertEquals(listOf("RESULT", "CHECKMATE", id(ana)), listOf("phase", "end", "winner").map { state()[it].toString() })
 
         casino.next(cleo)
-        assertEquals(id(ana), state()["white"], "the colors are swapped")
+        assertEquals(id(ana), state()["first"], "the colors are swapped")
         casino.kick(id(ana))
         assertEquals(listOf("RESIGNATION", id(bob)), listOf("end", "winner").map { state()[it].toString() })
         assertEquals("WRONG_PHASE", refusal { casino.next(bob) })

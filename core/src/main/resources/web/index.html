@@ -59,6 +59,7 @@
       <button class="small open-menu" data-text="menu"></button>
     </header>
     <p id="hall-wait" data-text="hallWait"></p>
+    <div id="hall-categories" class="categories" role="group"></div>
     <section id="hall-games"></section>
     <section>
       <h2 data-text="wallets"></h2>
@@ -233,14 +234,14 @@
         </div>
         <div id="chess-options" class="stack">
           <div class="field">
-            <label for="chess-white" data-text="whiteSide"></label>
-            <select id="chess-white" name="chessWhite"></select>
+            <label id="first-label" for="chess-white"></label>
+            <select id="chess-white" name="first"></select>
           </div>
           <div class="field">
-            <label for="chess-black" data-text="blackSide"></label>
-            <select id="chess-black" name="chessBlack"></select>
+            <label id="second-label" for="chess-black"></label>
+            <select id="chess-black" name="second"></select>
           </div>
-          <p class="hint" data-text="chessSeatsNote"></p>
+          <p id="pair-note" class="hint"></p>
         </div>
         <div id="estates-options" class="stack">
           <div class="field">
@@ -249,6 +250,7 @@
           </div>
           <p class="hint" data-text="estatesLengthNote"></p>
         </div>
+        <div id="more-options" class="stack"></div>
         <button class="primary" data-text="play"></button>
       </form>
       <div id="help-text" class="stack"></div>
@@ -277,7 +279,9 @@
   <script src="vendor/nosleep.min.js"></script>
   <script src="strings.fr.js"></script>
   <script src="strings.en.js"></script>
+  <script src="strings.boards.js"></script>
   <script src="app.js"></script>
+  <script src="common.js"></script>
   <script src="betting.js"></script>
   <script src="poker.js"></script>
   <script src="blackjack.js"></script>
@@ -291,6 +295,10 @@
   <script src="tarot-stats.js"></script>
   <script src="chess.js"></script>
   <script src="estates.js"></script>
+  <script src="duel.js"></script>
+  <script src="battleship.js"></script>
+  <script src="yams.js"></script>
+  <script src="ludo.js"></script>
   <script>startApp();</script>
 </body>
 </html>

@@ -1,6 +1,5 @@
 'use strict';
 
-const SEAT_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const GROUP_COLORS = ['#8b5a3c', '#8fd0f0', '#d9489a', '#f09030', '#d83030', '#f5d93a', '#2f9e4f', '#2b4fb0', '#1c2526', '#a9c4bd'];
 const SITE_ICONS = [
   '🏁', '🏄', '📜', '🛶', '💰', '🚂', '🐧', '🏃', '🌊', '🏜️', '⛓️', '🐦', '⚡', '🧱', '👑', '🚂', '🐆', '📜', '🏔️', '☁️',
@@ -10,15 +9,8 @@ const SITE_ICONS = [
 /** What is open above the board: a site, the properties of a seat, or an exchange being prepared. */
 let estatesPanel = null;
 
-/** Without the robot of the bots, since space is short and the tokens show an initial. */
-const seatName = (seat) => nameOf(state.seats[seat].id).replace(/^🤖\s*/u, '');
+const seatName = (seat) => shortName(state.seats[seat].id);
 const siteLabel = (site) => `${SITE_ICONS[site]} ${T.siteNames[site]}`;
-
-function seatToken(seat) {
-  const node = el('span', { className: 'token' }, [...seatName(seat)][0]);
-  node.style.background = SEAT_COLORS[seat];
-  return node;
-}
 
 GAMES.ESTATES = () => {
   const { maxRounds } = state;

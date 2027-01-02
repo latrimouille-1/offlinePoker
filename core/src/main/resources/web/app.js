@@ -113,7 +113,12 @@ const displayName = (player) => (player.id === state.you ? `${player.name} (${T.
 
 /** What each game draws, filled by its own file. */
 const GAMES = {};
-const GAME_ORDER = ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES', 'PERUDO', 'TAROT', 'CHESS', 'ESTATES'];
+const CATEGORIES = {
+  CASINO: ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES'],
+  CARDS: ['TAROT', 'PERUDO', 'YAMS'],
+  BOARDS: ['ESTATES', 'LUDO', 'CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'],
+};
+const CATEGORY_KEY = 'casino-category';
 
 /** The games played on the shared betting screen of betting.js. */
 const SPOT_GAMES = {};
@@ -155,7 +160,17 @@ const hallButton = () => el('button', { textContent: T.backToHall, onclick: () =
 
 function renderHall() {
   $('hall-wait').hidden = state.isHost;
-  $('hall-games').replaceChildren(...GAME_ORDER.map((game) =>
+  const saved = localStorage.getItem(CATEGORY_KEY);
+  const category = CATEGORIES[saved] ? saved : 'CASINO';
+  $('hall-categories').replaceChildren(...Object.keys(CATEGORIES).map((name) => {
+    const button = el('button', {
+      textContent: T.categories[name],
+      onclick: () => { localStorage.setItem(CATEGORY_KEY, name); renderHall(); },
+    });
+    button.setAttribute('aria-pressed', name === category);
+    return button;
+  }));
+  $('hall-games').replaceChildren(...CATEGORIES[category].map((game) =>
     el('div', { className: 'game-row' },
       el('button', { className: 'game', onclick: () => chooseGame(game) },
         el('span', { className: 'game-icon' }, T.gameIcons[game]),
@@ -176,9 +191,18 @@ function renderHall() {
 // ---- Help and options of a game ----
 
 /** Options that only concern one game, asked for when the host picks it. */
-const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options', TAROT: 'tarot-options', CHESS: 'chess-options', ESTATES: 'estates-options' };
+const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options', TAROT: 'tarot-options', ESTATES: 'estates-options' };
+
+/** The games where the host picks two players. */
+const PAIR_GAMES = ['CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'];
+
+/** Simple choices, as [parameter, name of its text, values with their texts, default value]. */
+const MORE_OPTIONS = {
+  LUDO: () => [['horses', 'horsesEach', [1, 2, 3, 4].map((count) => [count, String(count)]), 2]],
+};
+const optionsId = (game) => GAME_OPTIONS[game] || (PAIR_GAMES.includes(game) ? 'chess-options' : MORE_OPTIONS[game] ? 'more-options' : null);
 /** Without bets to give back, leaving loses the game in progress. */
-const LONG_GAMES = ['CHESS', 'ESTATES'];
+const LONG_GAMES = [...CATEGORIES.BOARDS, 'YAMS'];
 let sheetGame = null;
 let sheetPlace = null;
 
@@ -189,7 +213,7 @@ function helpButton(game) {
 }
 
 function chooseGame(game) {
-  if (state.isHost && !GAME_OPTIONS[game]) send('host/table', { game });
+  if (state.isHost && !optionsId(game)) send('host/table', { game });
   else openSheet(game, state.isHost);
 }
 
@@ -200,14 +224,42 @@ function openSheet(game, withOptions) {
   // As many seats as there are people, whenever possible.
   const people = state.players.filter((player) => player.bot === null).length;
   if (withOptions) $('tarot-players').value = people < 3 ? 4 : Math.min(people, 5);
-  if (withOptions) fillChessSeats();
+  if (withOptions) fillOptions(game);
   // By default, the score sheet goes on.
   $('tarot-reset').value = '0';
   $('tarot-reset-field').hidden = !state.tarotStarted;
-  for (const id of Object.values(GAME_OPTIONS)) $(id).hidden = id !== GAME_OPTIONS[game];
+  for (const id of [...Object.values(GAME_OPTIONS), 'chess-options', 'more-options']) $(id).hidden = id !== optionsId(game);
   renderSheet();
   $('game-sheet').hidden = false;
   $('game-sheet').scrollTop = 0;
+}
+
+function fillOptions(game) {
+  $('more-options').replaceChildren(...(MORE_OPTIONS[game] ? MORE_OPTIONS[game]() : []).map(([name, label, values, fallback]) => {
+    const select = el('select', { id: `option-${name}`, name }, ...values.map(([value, text]) => el('option', { value }, text)));
+    select.value = fallback;
+    return el('div', { className: 'field' }, el('label', { htmlFor: select.id }, T[label]), select);
+  }));
+  if (!PAIR_GAMES.includes(game)) return;
+  const chess = game === 'CHESS';
+  $('first-label').textContent = chess ? T.whiteSide : T.firstSide;
+  $('second-label').textContent = chess ? T.blackSide : T.secondSide;
+  $('pair-note').textContent = chess ? T.chessSeatsNote : T.pairNote;
+  fillPair();
+}
+
+/** Proposes two people if possible, or else a bot. */
+function fillPair() {
+  const people = state.players.filter((player) => player.bot === null);
+  const mine = people.find((player) => player.id === state.you);
+  const rival = people.find((player) => player !== mine);
+  const options = [...people.map((player) => [player.id, player.name]), ['BOT', T.aBot]];
+  const fill = (id, value) => {
+    $(id).replaceChildren(...options.map(([key, text]) => el('option', { value: key }, text)));
+    $(id).value = value;
+  };
+  fill('chess-white', mine ? mine.id : 'BOT');
+  fill('chess-black', rival ? rival.id : 'BOT');
 }
 
 function closeSheet() {
@@ -469,9 +521,11 @@ $('start-form').onsubmit = (event) => {
   });
 };
 
-for (const node of document.querySelectorAll('.open-menu')) {
-  node.onclick = () => { $('menu').hidden = false; refreshInvite(); };
+function openMenu() {
+  $('menu').hidden = false;
+  refreshInvite();
 }
+for (const node of document.querySelectorAll('.open-menu')) node.onclick = openMenu;
 for (const node of document.querySelectorAll('.open-help')) {
   node.textContent = '?';
   node.onclick = () => openSheet(state.game, false);
@@ -481,7 +535,7 @@ for (const node of document.querySelectorAll('.open-stats')) node.onclick = () =
 $('close-stats').onclick = () => { $('stats').hidden = true; };
 $('game-options').onsubmit = (event) => {
   event.preventDefault();
-  const selects = $(GAME_OPTIONS[sheetGame]).querySelectorAll('select');
+  const selects = $(optionsId(sheetGame)).querySelectorAll('select');
   const options = Object.fromEntries([...selects].map((select) => [select.name, select.value]));
   send('host/table', { game: sheetGame, ...options });
 };

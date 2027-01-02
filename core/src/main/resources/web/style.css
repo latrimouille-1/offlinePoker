@@ -497,3 +497,87 @@ input, select {
 #es-panel fieldset { min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .pick { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .pick input { flex: none; width: 24px; min-height: 24px; accent-color: var(--gold); }
+
+/* Hall, by category */
+.categories { display: flex; flex-wrap: wrap; gap: 6px; }
+.categories button { flex: 1 0 auto; min-height: 44px; padding: 4px 12px; }
+.categories [aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+
+/* Screens of the newer games */
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.stage > .ranking { margin: auto 0; font-size: 1.05rem; line-height: 2; }
+.stage .es-seat:disabled { opacity: 1; }
+.stage .es-seat.out { opacity: .5; }
+
+/* Connect four, draughts and Reversi */
+.duel-seat { min-height: 44px; align-items: center; }
+.disc { display: inline-block; border-radius: 50%; }
+.duel-seat .disc { width: 20px; height: 20px; vertical-align: -4px; }
+.disc.red { background: #d83030; box-shadow: inset 0 0 0 2px #8f1b1b; }
+.disc.yellow { background: #f5d93a; box-shadow: inset 0 0 0 2px #b0941a; }
+.disc.white { background: #fffdf6; color: #1c2526; box-shadow: inset 0 0 0 2px #b9b299; }
+.disc.black { background: #1c2526; color: #f3c969; box-shadow: inset 0 0 0 2px #6b7677; }
+.duel-board { display: grid; align-self: center; flex-shrink: 0; border-radius: 8px; overflow: hidden; }
+.cell { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; aspect-ratio: 1; }
+.cell .disc { display: grid; place-items: center; width: 82%; height: 82%; font-size: 1.1rem; line-height: 1; }
+.connect_four-board { width: min(100%, (100vh - 290px) * 7 / 6); width: min(100%, (100dvh - 290px) * 7 / 6); background: #2458a8; padding: 4px; }
+.connect_four-board .cell { background: radial-gradient(circle, var(--felt-dark) 58%, #2458a8 60%); }
+.connect_four-board .last .disc, .reversi-board .last .disc { outline: 3px solid var(--gold); outline-offset: -3px; }
+.connect_four-board .line .disc { outline: 4px solid #fff; outline-offset: -4px; }
+.reversi-board, .checkers-board { width: min(100%, 100vh - 300px); width: min(100%, 100dvh - 300px); }
+.reversi-board { gap: 1px; background: #0a2825; }
+.reversi-board .cell { background: #17703d; }
+.cell.open::after { content: ''; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgb(243 201 105 / .85); }
+.checkers-board .cell.light { background: #ead9b5; }
+.checkers-board .cell.dark { background: #a9794f; }
+.checkers-board .cell.last { background: #c9a04f; }
+.checkers-board .cell.chosen { background: #2f9e4f; }
+.checkers-board .cell.open .disc { outline: 2px solid #7fe0a3; }
+.checkers-board .cell.open .disc ~ *, .checkers-board .cell.open:has(.disc)::after { display: none; }
+
+/* Battleship */
+.battleship-stage { align-items: center; justify-content: center; gap: 4px; }
+.sea { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 1px; background: #0a2825; flex-shrink: 0; }
+.sea.big { width: min(100%, 100vh - 300px); width: min(100%, 100dvh - 300px); }
+.sea.large { width: min(100%, 60vh - 130px); width: min(100%, 60dvh - 130px); }
+.sea.small { width: min(56%, 40vh - 110px); width: min(56%, 40dvh - 110px); }
+.sea.medium { width: min(100%, 50vh - 100px); width: min(100%, 50dvh - 100px); }
+.water { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: #2f6f9e; aspect-ratio: 1; font-size: .9rem; line-height: 1; overflow: hidden; }
+.water:disabled { opacity: 1; }
+.sea.small .water { font-size: .6rem; }
+.water.ship { background: #b9c4c9; color: #b01818; }
+.water.selected { background: var(--gold); }
+.water.lost { background: #7a2b2b; color: #fff; }
+.water.last { outline: 2px solid var(--gold); outline-offset: -2px; }
+.sea-title { flex-shrink: 0; align-self: stretch; text-align: center; white-space: nowrap; overflow: hidden; }
+
+/* Yams */
+.yams-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: auto 0; }
+.yams-sheet > div { display: grid; gap: 4px; }
+.yams-line { display: flex; justify-content: space-between; align-items: center; min-height: 38px; padding: 2px 8px; font-size: .9rem; font-weight: 400; border: 1px solid var(--line); border-radius: 8px; }
+.yams-line:disabled { opacity: 1; background: var(--felt-dark); }
+.yams-line i { color: var(--gold); }
+.yams-line.chosen { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.yams-line.chosen i { color: var(--ink); }
+.yams-total { grid-column: 1 / 3; text-align: center; font-size: 1.1rem; }
+.yams-dice { display: flex; justify-content: center; gap: 3px; }
+.yams-dice button { padding: 5px; min-height: 0; border: 2px solid transparent; background: none; }
+.yams-dice button:disabled { opacity: 1; }
+.yams-dice .kept { border-color: var(--gold); background: var(--felt-light); }
+.yams-dice .die { width: 42px; height: 42px; }
+
+/* Petits chevaux */
+.ludo-board { position: relative; align-self: center; flex-shrink: 0; width: min(100%, 100vh - 260px); width: min(100%, 100dvh - 260px); aspect-ratio: 1; background: #fffdf6; border-radius: 6px; overflow: hidden; }
+.ludo-board > * { position: absolute; }
+.stable { border-radius: 12%; transform: scale(.92); opacity: .9; }
+.track { display: grid; place-items: center; border: 1px solid #b9b299; background: #fff; color: #fff; font-size: .7rem; font-weight: 700; }
+.ladder { opacity: .85; }
+.track-target { border: 3px dashed #1c2526; border-radius: 50%; background: rgb(243 201 105 / .6); }
+.horse { min-height: 0; padding: 0; border: 0; background: none; border-radius: 50%; transition: left .25s, top .25s; }
+.horse:disabled { opacity: 1; }
+.horse svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: #1c2526; stroke-width: 2.4; stroke-linejoin: round; }
+.horse .eye { fill: #1c2526; stroke: none; }
+.horse.moved { filter: drop-shadow(0 0 3px #1c2526); }
+.horse.movable { background: #fff; box-shadow: 0 0 0 3px var(--gold), 0 0 0 5px #1c2526; z-index: 2; }
+.ludo-status { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; }
+.ludo-status p { flex: 0 1 auto !important; }
