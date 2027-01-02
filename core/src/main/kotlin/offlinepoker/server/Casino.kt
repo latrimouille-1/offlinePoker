@@ -17,6 +17,8 @@ data class Settings(
     /** Dice of each player at the start of a game of perudo. */
     val perudoDice: Int = 5,
     val tarotPlayers: Int = 4,
+    /** Rounds of the property game before the richest wins, or 0 to play until only one is left. */
+    val estatesRounds: Int = 30,
     val botLevel: BotLevel = BotLevel.NORMAL,
 )
 
@@ -162,6 +164,7 @@ class Casino(
             doubleBlindsEvery = option("doubleBlindsEvery", settings.doubleBlindsEvery, 0..1000),
             perudoDice = option("perudoDice", settings.perudoDice, 1..6),
             tarotPlayers = option("tarotPlayers", settings.tarotPlayers, 3..5),
+            estatesRounds = option("estatesRounds", settings.estatesRounds, 0..200),
         )
         table = when (newGame) {
             GameType.POKER -> {
@@ -177,6 +180,8 @@ class Casino(
                 if (option("tarotReset", 0, 0..1) == 1) tarotSheet.clear()
                 TarotTable(context, tarotSheet, newTarotDeck)
             }
+            GameType.CHESS -> ChessTable(context, params("chessWhite"), params("chessBlack"))
+            GameType.ESTATES -> EstatesTable(context)
             GameType.PERUDO -> {
                 if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")
                 PerudoTable(context, rollDie)

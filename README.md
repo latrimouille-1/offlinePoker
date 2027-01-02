@@ -1,6 +1,6 @@
 # Offline Casino
 
-Eight games for up to 8 players: poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing, perudo and French tarot. Everyone sits around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
+Ten games for up to 8 players: poker (Texas Hold'em), blackjack, roulette, baccarat, sic bo, horse racing, perudo, French tarot, chess and *La route de l'Inca*, a property trading game across Peru. Everyone sits around the same table, each on their own phone, or alone against bots, **without any Internet connection**.
 
 One Android phone hosts the game. The other phones, iPhone or Android, install nothing: they join the host's Wi-Fi hotspot, scan a QR code and play in their browser. Each player chooses French or English on their own phone.
 
@@ -38,6 +38,8 @@ Each game has a help page, behind its *?* button.
 - **Perudo:** ones are wild, except in palifico rounds. As a house rule, a bid can never go down to a lower number, except to ones. Everyone pays five times the minimum bet, and the last player with dice wins it all.
 - **French tarot:** for 3, 4 or 5 players, with a called king with 5. Bots fill the empty seats, and people take turns when there are more of them than seats. Everyone bids once: petite, garde, garde sans or garde contre the dog. Poignées (from 8 trumps with 5 players), misères (no trump, or no face card nor oudler: 10 points from each player), the petit in the last trick and slams (200 points) are counted, but a slam cannot be announced in advance. A petit without any other trump cancels the deal. It is played for points instead of chips: everyone starts at 0, can go negative, and the total is always 0. A statistics page shows how the scores evolved, who took which contracts, and every deal. The bots never see hidden cards: they only receive what a player in their seat would know, and decide by imagining how the rest may be dealt.
 - **Roulette:** a single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the other bets 1 to 1.
+- **Chess:** the full rules, including castling, en passant, promotions, stalemate, draws by threefold repetition, by the fifty-move rule and for lack of material. The host picks the two players, or a bot, and the others watch. There is no clock. Chips are not used.
+- **La route de l'Inca:** buy famous sites of Peru, build houses and hotels, trade, and ruin the others. A property that is not bought is auctioned among everyone. There is no bonus for resting, and the game ends when only one player is left, or with the richest after the chosen number of rounds. It has its own money, and chips are not used. A bot takes the place of those who leave.
 
 ## Security
 

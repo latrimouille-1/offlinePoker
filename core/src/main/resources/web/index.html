@@ -162,6 +162,29 @@
     <section id="tr-controls" class="controls"></section>
   </main>
 
+  <main id="chess-screen" class="screen game-screen" hidden>
+    <header class="top">
+      <span id="ch-info"></span>
+      <button class="small open-help"></button>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <div id="ch-top" class="ch-player"></div>
+    <div id="ch-board" class="ch-board"></div>
+    <div id="ch-bottom" class="ch-player"></div>
+    <section id="ch-controls" class="controls"></section>
+  </main>
+
+  <main id="estates-screen" class="screen game-screen" hidden>
+    <header class="top">
+      <span id="es-info"></span>
+      <button class="small open-help"></button>
+      <button class="small open-menu" data-text="menu"></button>
+    </header>
+    <div id="es-players" class="es-players"></div>
+    <div id="es-board" class="es-board"></div>
+    <section id="es-controls" class="controls"></section>
+  </main>
+
   <div id="tr-popup" class="popup" role="dialog" aria-modal="true" aria-labelledby="tr-popup-title" hidden>
     <div class="popup-card">
       <h2 id="tr-popup-title"></h2>
@@ -208,9 +231,35 @@
           </div>
           <p class="hint" data-text="tarotSeatsNote"></p>
         </div>
+        <div id="chess-options" class="stack">
+          <div class="field">
+            <label for="chess-white" data-text="whiteSide"></label>
+            <select id="chess-white" name="chessWhite"></select>
+          </div>
+          <div class="field">
+            <label for="chess-black" data-text="blackSide"></label>
+            <select id="chess-black" name="chessBlack"></select>
+          </div>
+          <p class="hint" data-text="chessSeatsNote"></p>
+        </div>
+        <div id="estates-options" class="stack">
+          <div class="field">
+            <label for="estates-rounds" data-text="gameLength"></label>
+            <select id="estates-rounds" name="estatesRounds"></select>
+          </div>
+          <p class="hint" data-text="estatesLengthNote"></p>
+        </div>
         <button class="primary" data-text="play"></button>
       </form>
       <div id="help-text" class="stack"></div>
+    </div>
+  </div>
+
+  <div id="es-panel" class="overlay" hidden>
+    <div class="sheet form-screen">
+      <button id="close-es-panel" data-text="close"></button>
+      <h1 id="es-panel-title"></h1>
+      <div id="es-panel-body" class="stack"></div>
     </div>
   </div>
 
@@ -240,6 +289,8 @@
   <script src="tarot-cards.js"></script>
   <script src="tarot.js"></script>
   <script src="tarot-stats.js"></script>
+  <script src="chess.js"></script>
+  <script src="estates.js"></script>
   <script>startApp();</script>
 </body>
 </html>

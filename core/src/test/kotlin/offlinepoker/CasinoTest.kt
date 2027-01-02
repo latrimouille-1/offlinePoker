@@ -174,7 +174,9 @@ class CasinoTest {
         val ana = house.join("Ana")
         house.addBots(7)
         house.openCasino(Settings())
-        for (game in GameType.entries - GameType.POKER - GameType.PERUDO - GameType.TAROT) {
+        // The others need more than bets, and have their own tests.
+        val others = setOf(GameType.POKER, GameType.PERUDO, GameType.TAROT, GameType.CHESS, GameType.ESTATES)
+        for (game in GameType.entries - others) {
             house.openTable(game)
             var rounds = 0
             var steps = 0

@@ -113,7 +113,7 @@ const displayName = (player) => (player.id === state.you ? `${player.name} (${T.
 
 /** What each game draws, filled by its own file. */
 const GAMES = {};
-const GAME_ORDER = ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES', 'PERUDO', 'TAROT'];
+const GAME_ORDER = ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES', 'PERUDO', 'TAROT', 'CHESS', 'ESTATES'];
 
 /** The games played on the shared betting screen of betting.js. */
 const SPOT_GAMES = {};
@@ -121,6 +121,7 @@ const SPOT_GAMES = {};
 function render() {
   if (!state.you && token) setToken(null);
   $('tr-popup').hidden = true;
+  if (state.game !== 'ESTATES') closeEstatesPanel();
   const screen = !state.you ? 'join' : state.game ? (SPOT_GAMES[state.game] ? 'spot' : state.game.toLowerCase()) : state.phase.toLowerCase();
   for (const node of document.querySelectorAll('main')) node.hidden = node.id !== `${screen}-screen`;
   if (!state.you || state.phase === 'LOBBY') $('menu').hidden = true;
@@ -175,7 +176,9 @@ function renderHall() {
 // ---- Help and options of a game ----
 
 /** Options that only concern one game, asked for when the host picks it. */
-const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options', TAROT: 'tarot-options' };
+const GAME_OPTIONS = { POKER: 'poker-options', PERUDO: 'perudo-options', TAROT: 'tarot-options', CHESS: 'chess-options', ESTATES: 'estates-options' };
+/** Without bets to give back, leaving loses the game in progress. */
+const LONG_GAMES = ['CHESS', 'ESTATES'];
 let sheetGame = null;
 let sheetPlace = null;
 
@@ -197,6 +200,7 @@ function openSheet(game, withOptions) {
   // As many seats as there are people, whenever possible.
   const people = state.players.filter((player) => player.bot === null).length;
   if (withOptions) $('tarot-players').value = people < 3 ? 4 : Math.min(people, 5);
+  if (withOptions) fillChessSeats();
   // By default, the score sheet goes on.
   $('tarot-reset').value = '0';
   $('tarot-reset-field').hidden = !state.tarotStarted;
@@ -265,7 +269,7 @@ function renderMenu() {
       textContent: T.backToHall,
       onclick: () => {
         const idle = ['BETTING', 'HAND_OVER', 'GAME_OVER', 'RESULT'].includes(state.phase);
-        if (idle || confirm(T.confirmHall)) send('host/hall').then((ok) => { if (ok) $('menu').hidden = true; });
+        if (idle || confirm(LONG_GAMES.includes(state.game) ? T.confirmLeaveGame : T.confirmHall)) send('host/hall').then((ok) => { if (ok) $('menu').hidden = true; });
       },
     }),
     el('button', {
@@ -415,6 +419,7 @@ function setLanguage(code) {
   fillSelect('bot-level', Object.entries(T.botLevels), 'NORMAL');
   fillSelect('tarot-players', [3, 4, 5].map((count) => [count, String(count)]), 4);
   fillSelect('tarot-reset', [[0, T.tarotContinue], [1, T.tarotRestart]], 0);
+  fillSelect('estates-rounds', [20, 30, 50, 0].map((rounds) => [rounds, T.estatesLength(rounds)]), 30);
   fillSelect('perudo-dice', [1, 2, 3, 4, 5, 6].map((count) => [count, String(count)]), 5);
   for (const box of document.querySelectorAll('.languages')) {
     box.setAttribute('role', 'group');
