@@ -75,4 +75,3 @@ object BattleshipBot {
     }
 }
 
-private fun <T> List<T>.random(random: Random) = this[random.nextInt(size)]

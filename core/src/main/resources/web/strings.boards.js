@@ -14,7 +14,7 @@ function addTexts(language, build) {
 addTexts('fr', (n) => ({
   categories: { CASINO: 'Casino', CARDS: 'Cartes et dés', BOARDS: 'Plateau', PARTY: 'Ambiance', ACTION: 'Action' },
   games: {
-    YAMS: 'Yams', LUDO: 'Petits chevaux', CONNECT_FOUR: 'Puissance 4', CHECKERS: 'Dames', REVERSI: 'Reversi', BATTLESHIP: 'Bataille navale',
+    YAMS: 'Yams', LUDO: 'Petits chevaux', CONNECT_FOUR: 'Quatre à la suite', CHECKERS: 'Dames', REVERSI: 'Reversi', BATTLESHIP: 'Bataille navale',
   },
   gameIcons: { YAMS: '⚄\uFE0E', LUDO: '🐴', CONNECT_FOUR: '🔴', CHECKERS: '⛀\uFE0E', REVERSI: '◐', BATTLESHIP: '🚢' },
   gameHints: {
@@ -103,7 +103,7 @@ addTexts('fr', (n) => ({
 addTexts('en', (n) => ({
   categories: { CASINO: 'Casino', CARDS: 'Cards and dice', BOARDS: 'Board', PARTY: 'Party', ACTION: 'Action' },
   games: {
-    YAMS: 'Yams', LUDO: 'Horse Ludo', CONNECT_FOUR: 'Connect Four', CHECKERS: 'Checkers', REVERSI: 'Reversi', BATTLESHIP: 'Battleship',
+    YAMS: 'Yams', LUDO: 'Horse Ludo', CONNECT_FOUR: 'Four in a Row', CHECKERS: 'Checkers', REVERSI: 'Reversi', BATTLESHIP: 'Sea Battle',
   },
   gameIcons: { YAMS: '⚄\uFE0E', LUDO: '🐴', CONNECT_FOUR: '🔴', CHECKERS: '⛀\uFE0E', REVERSI: '◐', BATTLESHIP: '🚢' },
   gameHints: {

@@ -9,6 +9,7 @@ class GameException(val code: String) : Exception(code)
 enum class GameType {
     POKER, BLACKJACK, ROULETTE, BACCARAT, SIC_BO, HORSES, PERUDO, TAROT, CHESS, ESTATES,
     YAMS, LUDO, CONNECT_FOUR, CHECKERS, REVERSI, BATTLESHIP,
+    DRAWING, WEREWOLF, CATEGORIES,
 }
 
 /** Someone in the casino. */

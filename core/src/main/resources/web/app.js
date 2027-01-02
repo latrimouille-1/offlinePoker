@@ -117,6 +117,7 @@ const CATEGORIES = {
   CASINO: ['POKER', 'BLACKJACK', 'ROULETTE', 'BACCARAT', 'SIC_BO', 'HORSES'],
   CARDS: ['TAROT', 'PERUDO', 'YAMS'],
   BOARDS: ['ESTATES', 'LUDO', 'CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'],
+  PARTY: ['DRAWING', 'WEREWOLF', 'CATEGORIES'],
 };
 const CATEGORY_KEY = 'casino-category';
 
@@ -138,6 +139,7 @@ function render() {
   else {
     (GAMES[state.game] || renderSpotGame)();
     notifyTurn();
+    followFrames();
   }
   renderMenu();
 }
@@ -199,10 +201,15 @@ const PAIR_GAMES = ['CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'
 /** Simple choices, as [parameter, name of its text, values with their texts, default value]. */
 const MORE_OPTIONS = {
   LUDO: () => [['horses', 'horsesEach', [1, 2, 3, 4].map((count) => [count, String(count)]), 2]],
+  DRAWING: () => [['turnsEach', 'turnsEach', [1, 2, 3].map((count) => [count, String(count)]), 2]],
+  CATEGORIES: () => [
+    ['letters', 'letterCount', [3, 5, 8].map((count) => [count, String(count)]), 5],
+    ['seconds', 'secondsPerLetter', [60, 90, 120].map((count) => [count, T.seconds(count)]), 90],
+  ],
 };
 const optionsId = (game) => GAME_OPTIONS[game] || (PAIR_GAMES.includes(game) ? 'chess-options' : MORE_OPTIONS[game] ? 'more-options' : null);
 /** Without bets to give back, leaving loses the game in progress. */
-const LONG_GAMES = [...CATEGORIES.BOARDS, 'YAMS'];
+const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.PARTY, 'YAMS'];
 let sheetGame = null;
 let sheetPlace = null;
 

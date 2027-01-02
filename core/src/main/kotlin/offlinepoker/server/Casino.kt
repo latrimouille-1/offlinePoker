@@ -193,6 +193,9 @@ class Casino(
             GameType.CONNECT_FOUR -> DuelTable(context, params("first"), params("second"), ::ConnectFour)
             GameType.CHECKERS -> DuelTable(context, params("first"), params("second"), ::Checkers)
             GameType.REVERSI -> DuelTable(context, params("first"), params("second"), ::Reversi)
+            GameType.DRAWING -> DrawingTable(context, option("turnsEach", 2, 1..5))
+            GameType.WEREWOLF -> WerewolfTable(context)
+            GameType.CATEGORIES -> CategoriesTable(context, option("letters", 5, 1..10), option("seconds", 90, 30..300))
             GameType.BATTLESHIP -> BattleshipTable(context, params("first"), params("second"))
             GameType.PERUDO -> {
                 if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")

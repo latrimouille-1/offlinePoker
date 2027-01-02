@@ -581,3 +581,48 @@ input, select {
 .horse.movable { background: #fff; box-shadow: 0 0 0 3px var(--gold), 0 0 0 5px #1c2526; z-index: 2; }
 .ludo-status { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; }
 .ludo-status p { flex: 0 1 auto !important; }
+
+/* Draw and guess */
+.countdown { font-weight: 700; white-space: nowrap; }
+.countdown.urgent { color: #ffa8a8; }
+.draw-head, .draw-foot { display: grid; gap: 6px; flex-shrink: 0; }
+.draw-word { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; font-size: 1.15rem; }
+.draw-form { display: flex; gap: 8px; }
+.draw-form input { flex: 1; min-width: 0; }
+.draw-canvas { align-self: center; width: min(100%, 100vh - 330px); width: min(100%, 100dvh - 330px); min-width: 180px; aspect-ratio: 1; border-radius: 8px; background: #fff; }
+.draw-canvas.mine { touch-action: none; }
+.draw-colors { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.draw-colors button { min-height: 36px; padding: 0; border: 2px solid var(--line); border-radius: 8px; color: var(--ink); }
+.draw-colors [aria-pressed=true], .draw-tools [aria-pressed=true] { outline: 3px solid var(--gold); outline-offset: -1px; }
+.draw-tools button { min-height: 42px !important; }
+.pen-dot { display: inline-block; border-radius: 50%; background: var(--text); vertical-align: middle; }
+.draw-feed { min-height: 76px; font-size: .9rem; line-height: 1.35; overflow: hidden; }
+
+/* Petit bac */
+.categories-stage { overflow-y: auto; }
+.letter-row { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.letter { font-size: 2.6rem; line-height: 1; color: var(--gold); }
+.answers { display: grid; gap: 6px; }
+.answer { display: grid; grid-template-columns: 38% 1fr; align-items: center; gap: 8px; font-size: .9rem; }
+.answer input { min-width: 0; min-height: 42px; font-size: 1rem; }
+.categories-stage .review { flex-shrink: 0; }
+.review h2 { font-size: 1rem; color: var(--gold); }
+.review-row { display: flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.review-row .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.review-row.none .text { color: var(--muted); text-decoration: line-through; }
+.review-row [aria-pressed=true], .toggles [aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.review-row strong { width: 18px; text-align: right; }
+
+/* Werewolf */
+.werewolf-stage { overflow-y: auto; }
+#werewolf-screen.night { background: #0c1530; box-shadow: 0 0 0 100vmax #0c1530; }
+.news { text-align: center; }
+.village { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.villager { position: relative; display: grid; min-width: 0; min-height: 60px; padding: 6px 8px; text-align: left; background: var(--felt-dark); border: 2px solid var(--line); }
+.villager:disabled { opacity: 1; }
+.villager.dead { opacity: .5; }
+.villager.chosen { border-color: var(--gold); background: var(--felt-light); }
+.villager .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.voters { position: absolute; right: 4px; bottom: 3px; }
+.role-card { display: grid; gap: 4px; min-height: 66px; }
+.role-card span { font-weight: 400; }
