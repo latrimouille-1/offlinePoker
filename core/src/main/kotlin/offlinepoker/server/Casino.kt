@@ -196,6 +196,11 @@ class Casino(
             GameType.DRAWING -> DrawingTable(context, option("turnsEach", 2, 1..5))
             GameType.WEREWOLF -> WerewolfTable(context)
             GameType.CATEGORIES -> CategoriesTable(context, option("letters", 5, 1..10), option("seconds", 90, 30..300))
+            GameType.SNAKES -> SnakesTable(context)
+            GameType.BOMBS -> BombsTable(context)
+            GameType.BLOCKS -> BlocksTable(context)
+            GameType.LLAMAS -> LlamasTable(context)
+            GameType.CRITTERS -> CrittersTable(context)
             GameType.BATTLESHIP -> BattleshipTable(context, params("first"), params("second"))
             GameType.PERUDO -> {
                 if (!PerudoTable.enoughPlayers(context)) throw GameException("NOT_ENOUGH_PLAYERS")

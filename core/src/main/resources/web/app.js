@@ -118,6 +118,7 @@ const CATEGORIES = {
   CARDS: ['TAROT', 'PERUDO', 'YAMS'],
   BOARDS: ['ESTATES', 'LUDO', 'CHESS', 'CHECKERS', 'REVERSI', 'CONNECT_FOUR', 'BATTLESHIP'],
   PARTY: ['DRAWING', 'WEREWOLF', 'CATEGORIES'],
+  ACTION: ['LLAMAS', 'CRITTERS', 'BOMBS', 'SNAKES', 'BLOCKS'],
 };
 const CATEGORY_KEY = 'casino-category';
 
@@ -209,7 +210,7 @@ const MORE_OPTIONS = {
 };
 const optionsId = (game) => GAME_OPTIONS[game] || (PAIR_GAMES.includes(game) ? 'chess-options' : MORE_OPTIONS[game] ? 'more-options' : null);
 /** Without bets to give back, leaving loses the game in progress. */
-const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.PARTY, 'YAMS'];
+const LONG_GAMES = [...CATEGORIES.BOARDS, ...CATEGORIES.PARTY, 'YAMS', 'CRITTERS'];
 let sheetGame = null;
 let sheetPlace = null;
 

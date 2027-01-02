@@ -44,14 +44,29 @@ async function sendLive(params) {
   }
 }
 
+const liveQueue = [];
+let liveSending = false;
+
+/** Sends things one after the other, so that they arrive in order. */
+async function queueLive(params) {
+  liveQueue.push(params);
+  if (liveSending) return;
+  liveSending = true;
+  while (liveQueue.length) await sendLive(liveQueue.shift());
+  liveSending = false;
+}
+
 // ---- Countdowns ----
 
 let countdownEnd = 0;
+let countdownState = null;
 
 /** A clock that runs by itself between two states. */
 function countdown() {
-  countdownEnd = performance.now() + state.secondsLeft * 1000;
-  return el('span', { className: 'countdown' }, `⏱ ${state.secondsLeft}`);
+  // The same state may be drawn again later.
+  if (countdownState !== state) countdownEnd = performance.now() + state.secondsLeft * 1000;
+  countdownState = state;
+  return el('span', { className: 'countdown' }, `⏱ ${Math.max(0, Math.ceil((countdownEnd - performance.now()) / 1000))}`);
 }
 
 setInterval(() => {

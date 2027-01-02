@@ -15,7 +15,7 @@ drawParts.send = el('button', { className: 'primary' }, '➤');
 drawParts.form.append(drawParts.input, drawParts.send);
 drawScreen.body.append(drawParts.head, drawParts.form, drawParts.canvas, drawParts.foot);
 
-const pen = { color: 0, width: 0, stroke: 1, points: null, queue: [], sending: false };
+const pen = { color: 0, width: 0, stroke: 1, points: null };
 const drawContext = drawParts.canvas.getContext('2d');
 
 const wordText = (word) => word[document.documentElement.lang] || word.fr;
@@ -91,8 +91,8 @@ function drawingTools() {
       const node = el('button', {}, dot);
       node.setAttribute('aria-label', T.penWidth(i + 1));
       return choice('width', i, node);
-    }), el('button', { textContent: T.undo, onclick: () => queueStroke({ type: 'UNDO' }) }),
-    el('button', { textContent: T.clear, onclick: () => queueStroke({ type: 'CLEAR' }) })),
+    }), el('button', { textContent: T.undo, onclick: () => queueLive({ type: 'UNDO' }) }),
+    el('button', { textContent: T.clear, onclick: () => queueLive({ type: 'CLEAR' }) })),
   ];
 }
 
@@ -120,15 +120,6 @@ FRAMES.DRAWING = ({ fresh, strokes }) => {
   for (const piece of strokes) drawPiece(piece.split(',').map(Number));
 };
 
-/** Sends the pieces one after the other, so that they arrive in order. */
-async function queueStroke(params) {
-  pen.queue.push(params);
-  if (pen.sending) return;
-  pen.sending = true;
-  while (pen.queue.length) await sendLive(pen.queue.shift());
-  pen.sending = false;
-}
-
 function penPoint(event) {
   const box = drawParts.canvas.getBoundingClientRect();
   const scale = (value, start, size) => Math.max(0, Math.min(1000, Math.round(((value - start) / size) * 1000)));
@@ -138,7 +129,7 @@ function penPoint(event) {
 function flushPen() {
   if (!pen.points || pen.points.length < 2) return;
   const piece = [pen.stroke, pen.color, pen.width, ...pen.points];
-  queueStroke({ type: 'STROKE', points: piece.join() });
+  queueLive({ type: 'STROKE', points: piece.join() });
   // The next piece starts where this one ends.
   pen.points = pen.points.slice(-2);
   pen.sent = true;
